@@ -1,3 +1,31 @@
-target/
-dist/
+# Rust / Cargo build outputs
+/target/
+**/target/
+/dist/
+**/*.rs.bk
+*.pdb
+*.o
+*.a
+
+# Preview & temp artifacts
+*.ppm
+*.tmp
+*.log
+
+# Local device configs & secrets
+configs/*.local.toml
+.env
+.env.*
+
+# macOS
 .DS_Store
+._*
+.AppleDouble
+.LSOverride
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
