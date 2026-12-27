@@ -1,0 +1,3888 @@
+component Card inherits Rectangle {
+    min-width: 0px;
+    border-radius: 20px;
+    background: #14161be8;
+    border-width: 1px;
+    border-color: #ffffff26;
+    clip: true;
+}
+
+component LiquidCard inherits Card {
+    in property <string> label;
+    in property <string> value-text;
+    in property <string> sub-text: "";
+    in property <string> wave-path;
+    in property <color> top-col;
+    in property <color> mid-col;
+    in property <color> bot-col;
+    in property <color> label-color;
+    in property <length> value-size: 38px;
+
+    Path {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 200;
+        viewbox-height: 160;
+        fit: fill;
+        fill: root.mid-col;
+        stroke: transparent;
+        commands: root.wave-path;
+    }
+
+    VerticalLayout {
+        width: 100%;
+        padding: 16px;
+        spacing: 2px;
+        alignment: start;
+
+        Text {
+            text: root.label;
+            font-family: "Noto Sans";
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: root.label-color;
+        }
+        Text {
+            text: root.value-text;
+            font-family: "Noto Mono";
+            font-size: root.value-size;
+            font-weight: 700;
+            color: #f4f7fb;
+            overflow: elide;
+        }
+        if root.sub-text != "": Text {
+            text: root.sub-text;
+            font-family: "Noto Mono";
+            font-size: 11px;
+            color: #8ea0ba;
+            overflow: elide;
+        }
+    }
+}
+
+// Flat horizontal level indicator card (used for DISK — calm, no wave, updates every 60s)
+component FlatLevelCard inherits Card {
+    in property <string> label;
+    in property <string> value-text;
+    in property <string> sub-text: "";
+    in property <float> ratio: 0.0;
+    in property <color> line-col: #a5b4fc;
+    in property <color> top-col: #7c6cffb8;
+    in property <color> mid-col: #6366f130;
+    in property <color> bot-col: #6366f10e;
+    in property <color> label-color: #818cf8;
+    in property <length> value-size: 38px;
+
+    property <float> fill-h: 0.16 + Math.clamp(root.ratio, 0.0, 1.0) * 0.72;
+
+    // Flat filled liquid body from bottom
+    Rectangle {
+        x: 0;
+        width: parent.width;
+        height: parent.height * root.fill-h;
+        y: parent.height - self.height;
+        background: root.mid-col;
+    }
+
+    // Crisp horizontal level line at the top surface
+    Rectangle {
+        x: 0;
+        width: parent.width;
+        height: 2px;
+        y: parent.height * (1.0 - root.fill-h);
+        background: root.line-col;
+    }
+
+    VerticalLayout {
+        width: 100%;
+        padding: 16px;
+        spacing: 2px;
+        alignment: start;
+
+        Text {
+            text: root.label;
+            font-family: "Noto Sans";
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: root.label-color;
+        }
+        Text {
+            text: root.value-text;
+            font-family: "Noto Mono";
+            font-size: root.value-size;
+            font-weight: 700;
+            color: #f4f7fb;
+            overflow: elide;
+        }
+        if root.sub-text != "": Text {
+            text: root.sub-text;
+            font-family: "Noto Mono";
+            font-size: 11px;
+            color: #8ea0ba;
+            overflow: elide;
+        }
+    }
+}
+
+component SingleWave inherits Rectangle {
+    min-width: 0px;
+    preferred-width: 0px;
+    in property <string> area-path;
+    in property <color> top-col: #4fe8ffd4;
+    in property <color> mid-col: #38bdf838;
+    in property <color> bot-col: #38bdf80e;
+    background: transparent;
+
+    Path {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 200;
+        viewbox-height: 80;
+        fit: fill;
+        fill: root.mid-col;
+        stroke: transparent;
+        commands: root.area-path;
+    }
+}
+
+component PowerReadout inherits Rectangle {
+    in property <string> mode-label: "";
+    in property <string> watts-text: "";
+    in property <color> accent: #8ea0ba;
+
+    width: 62px;
+    height: 30px;
+    background: transparent;
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        alignment: center;
+        spacing: 0px;
+
+        Text {
+            text: root.mode-label;
+            font-family: "Noto Sans";
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            color: root.accent;
+            horizontal-alignment: right;
+            overflow: clip;
+        }
+        Text {
+            text: root.watts-text;
+            font-family: "Noto Mono";
+            font-size: 12px;
+            font-weight: 700;
+            color: #f4f7fb;
+            horizontal-alignment: right;
+            overflow: clip;
+        }
+    }
+}
+
+component FailedBadge inherits Rectangle {
+    in property <int> count: 0;
+
+    horizontal-stretch: 0;
+    height: 17px;
+    border-radius: 6px;
+    background: #3a1219;
+    border-width: 1px;
+    border-color: #ef4444aa;
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 4px;
+        alignment: center;
+
+        Rectangle {
+            width: 5px;
+            height: 5px;
+            border-radius: 3px;
+            y: (parent.height - self.height) / 2;
+            background: #f87171;
+        }
+        Text {
+            text: root.count + " FAIL";
+            font-family: "Noto Mono";
+            font-size: 9px;
+            font-weight: 700;
+            color: #fca5a5;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component BatteryBadge inherits Rectangle {
+    in property <int> pct: 100;
+    in property <float> ratio: 1.0;
+    in property <int> pwr-mode: 0;
+    background: transparent;
+    width: root.pwr-mode > 0 ? 80px : 62px;
+    height: 28px;
+
+    property <bool> is-low: root.pct < 30;
+    property <color> fill-col: root.is-low ? #ef4444 : (root.pwr-mode > 0 ? #22c55e : #34d399);
+    property <color> outline-col: root.is-low ? #fb7185 : (root.pwr-mode == 2 ? #38bdf8bb : #8ea0ba);
+
+    HorizontalLayout {
+        spacing: 5px;
+        alignment: end;
+
+        if root.pwr-mode == 1: Rectangle {
+            width: 13px;
+            height: 28px;
+            background: transparent;
+            Path {
+                width: 13px;
+                height: 20px;
+                x: 0;
+                y: (parent.height - self.height) / 2;
+                viewbox-width: 16;
+                viewbox-height: 24;
+                fill: root.is-low ? #fb7185 : #fde047;
+                stroke: transparent;
+                commands: "M9.5 1 L2 13 H8 L6.5 23 L14 11 H8 Z";
+            }
+        }
+
+        if root.pwr-mode == 2: Rectangle {
+            width: 14px;
+            height: 28px;
+            background: transparent;
+            Path {
+                width: 14px;
+                height: 18px;
+                x: 0;
+                y: (parent.height - self.height) / 2;
+                viewbox-width: 16;
+                viewbox-height: 24;
+                fill: transparent;
+                stroke: #38bdf8;
+                stroke-width: 1.9px;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+                commands: "M5 2v6 M11 2v6 M2.5 8h11v3.5a5.5 5.5 0 0 1-11 0V8z M8 17v5";
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 2px;
+            alignment: center;
+
+            Rectangle {
+                width: 54px;
+                height: 27px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 7px;
+                border-width: 1.6px;
+                border-color: root.outline-col;
+                background: #00000055;
+                clip: true;
+
+                Rectangle {
+                    x: 2.5px;
+                    y: 2.5px;
+                    height: parent.height - 5px;
+                    width: (parent.width - 5px) * Math.clamp(root.ratio, 0.08, 1.0);
+                    border-radius: 4.5px;
+                    background: root.fill-col;
+                }
+
+                Text {
+                    text: root.pct + "%";
+                    font-family: "Lato";
+                    font-size: 13px;
+                    font-weight: 900;
+                    color: #05080d;
+                    x: 0.8px;
+                    y: 0.9px;
+                    width: parent.width;
+                    height: parent.height;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    opacity: 0.65;
+                }
+                Text {
+                    text: root.pct + "%";
+                    font-family: "Lato";
+                    font-size: 13px;
+                    font-weight: 900;
+                    color: #ffffff;
+                    width: parent.width;
+                    height: parent.height;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            Rectangle {
+                width: 3px;
+                height: 11px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 1.5px;
+                background: root.outline-col;
+            }
+        }
+    }
+}
+
+component VBar inherits Rectangle {
+    in property <string> label;
+    in property <string> val-text;
+    in property <float> ratio: 0.0;
+    in property <color> accent: #38e8ff;
+    in property <length> bar-w: 11px;
+    min-width: 0px;
+    preferred-width: 0px;
+    background: transparent;
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        spacing: 4px;
+        alignment: stretch;
+
+        Text {
+            width: 100%;
+            text: root.val-text;
+            font-family: "Noto Mono";
+            font-size: 10px;
+            font-weight: 700;
+            color: #f4f7fb;
+            horizontal-alignment: center;
+            overflow: clip;
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            width: root.bar-w;
+            x: (parent.width - self.width) / 2;
+            border-radius: root.bar-w / 2;
+            background: #ffffff12;
+            clip: true;
+
+            Rectangle {
+                x: 0;
+                width: parent.width;
+                height: parent.height * Math.clamp(root.ratio, 0.06, 1.0);
+                y: parent.height - self.height;
+                border-radius: root.bar-w / 2;
+                background: root.accent;
+            }
+        }
+        Text {
+            width: 100%;
+            text: root.label;
+            font-family: "Noto Sans";
+            font-size: 8.5px;
+            font-weight: 700;
+            color: #6b7689;
+            horizontal-alignment: center;
+            overflow: clip;
+        }
+    }
+}
+
+component TempCard inherits Card {
+    in property <string> bat-v-text;
+    in property <string> t-cpu-val;
+    in property <float> t-cpu-ratio;
+    in property <color> t-cpu-color;
+    in property <string> t-gpu-val;
+    in property <float> t-gpu-ratio;
+    in property <color> t-gpu-color;
+    in property <string> t-wlan-val;
+    in property <float> t-wlan-ratio;
+    in property <color> t-wlan-color;
+    in property <string> t-pmic-val;
+    in property <float> t-pmic-ratio;
+    in property <color> t-pmic-color;
+    in property <string> t-bat-val;
+    in property <float> t-bat-ratio;
+    in property <color> t-bat-color;
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding-top: 13px;
+        padding-bottom: 12px;
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 7px;
+
+        HorizontalLayout {
+            padding-left: 4px;
+            padding-right: 4px;
+            Text {
+                text: "TEMP";
+                font-family: "Noto Sans";
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 1.4px;
+                color: #6b7689;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.bat-v-text;
+                font-family: "Noto Mono";
+                font-size: 11px;
+                font-weight: 700;
+                color: #8ea0ba;
+                vertical-alignment: center;
+                overflow: clip;
+            }
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 4px;
+            VBar { width: (parent.width - 16px) / 5; label: "CPU";  val-text: root.t-cpu-val;  ratio: root.t-cpu-ratio;  accent: root.t-cpu-color;  bar-w: 20px; }
+            VBar { width: (parent.width - 16px) / 5; label: "GPU";  val-text: root.t-gpu-val;  ratio: root.t-gpu-ratio;  accent: root.t-gpu-color;  bar-w: 20px; }
+            VBar { width: (parent.width - 16px) / 5; label: "WIFI"; val-text: root.t-wlan-val; ratio: root.t-wlan-ratio; accent: root.t-wlan-color; bar-w: 20px; }
+            VBar { width: (parent.width - 16px) / 5; label: "PMIC"; val-text: root.t-pmic-val; ratio: root.t-pmic-ratio; accent: root.t-pmic-color; bar-w: 20px; }
+            VBar { width: (parent.width - 16px) / 5; label: "BAT";  val-text: root.t-bat-val;  ratio: root.t-bat-ratio;  accent: root.t-bat-color;  bar-w: 20px; }
+        }
+    }
+}
+
+component NetworkSquareCard inherits Card {
+    in property <bool> wifi-up;
+    in property <string> wifi-ip;
+    in property <string> wan-ip;
+    in property <string> vpn-tag;
+    in property <string> vpn-ip;
+    in property <string> wifi-sig;
+    in property <string> rx-text;
+    in property <string> tx-text;
+    in property <string> net-wave;
+    in property <bool> usb-up;
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding-top: 11px;
+        padding-bottom: 0px;
+        padding-left: 0px;
+        padding-right: 0px;
+        spacing: 3px;
+
+        HorizontalLayout {
+            padding-left: 13px;
+            padding-right: 13px;
+            spacing: 6px;
+            Rectangle {
+                width: 7px; height: 7px; border-radius: 4px;
+                y: (parent.height - self.height) / 2;
+                background: root.wifi-up ? #38e8ff : #4b5563;
+            }
+            Text {
+                min-width: 0px;
+                text: "NET";
+                font-family: "Noto Sans"; font-size: 11px; font-weight: 700; letter-spacing: 1.4px;
+                color: #6b7689; horizontal-stretch: 1; vertical-alignment: center;
+            }
+            Text {
+                text: root.usb-up ? "USB ●" : root.wifi-sig;
+                font-family: "Noto Mono"; font-size: 10px;
+                color: root.usb-up ? #38e8ff : #6b7689;
+                vertical-alignment: center;
+                overflow: clip;
+            }
+        }
+
+        VerticalLayout {
+            padding-left: 13px;
+            padding-right: 13px;
+            spacing: 2px;
+
+            HorizontalLayout {
+                spacing: 4px;
+                Text { width: 27px; text: "LAN"; font-family: "Noto Sans"; font-size: 9px; font-weight: 700; color: #6b7689; vertical-alignment: center; }
+                Text { min-width: 0px; text: root.wifi-ip; font-family: "Noto Mono"; font-size: 11px; font-weight: 700; color: #f4f7fb; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+            }
+            HorizontalLayout {
+                spacing: 4px;
+                Text { width: 27px; text: "WAN"; font-family: "Noto Sans"; font-size: 9px; font-weight: 700; color: #38bdf8; vertical-alignment: center; }
+                Text { min-width: 0px; text: root.wan-ip != "" ? root.wan-ip : "--"; font-family: "Noto Mono"; font-size: 11px; font-weight: 500; color: #94a3b8; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+            }
+            if root.vpn-ip != "": HorizontalLayout {
+                spacing: 4px;
+                Text { width: 27px; text: root.vpn-tag; font-family: "Noto Sans"; font-size: 9px; font-weight: 700; color: #a78bfa; vertical-alignment: center; }
+                Text { min-width: 0px; text: root.vpn-ip; font-family: "Noto Mono"; font-size: 11px; font-weight: 700; color: #c4b5fd; horizontal-stretch: 1; vertical-alignment: center; overflow: elide; }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Text { min-width: 0px; text: "↓" + root.rx-text; font-family: "Noto Mono"; font-size: 10px; font-weight: 700; color: #38e8ff; horizontal-stretch: 1; overflow: clip; }
+                Text { min-width: 0px; text: "↑" + root.tx-text; font-family: "Noto Mono"; font-size: 10px; font-weight: 700; color: #818cf8; horizontal-alignment: right; overflow: clip; }
+            }
+        }
+
+        SingleWave {
+            vertical-stretch: 1;
+            area-path: root.net-wave;
+        }
+    }
+}
+
+component DockerRow inherits Rectangle {
+    in property <string> name;
+    in property <string> status;
+    in property <color> dot-color;
+
+    height: 26px;
+    border-radius: 8px;
+    background: #ffffff0a;
+    border-width: 1px;
+    border-color: #ffffff16;
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 9px;
+        padding-right: 9px;
+        spacing: 7px;
+
+        Rectangle {
+            width: 7px;
+            height: 7px;
+            border-radius: 4px;
+            y: (parent.height - self.height) / 2;
+            background: root.dot-color;
+        }
+        Text {
+            min-width: 0px;
+            text: root.name;
+            font-family: "Noto Mono";
+            font-size: 11px;
+            font-weight: 700;
+            color: #e6ecf5;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.status;
+            font-family: "Noto Mono";
+            font-size: 10px;
+            font-weight: 700;
+            color: root.dot-color;
+            vertical-alignment: center;
+            overflow: clip;
+        }
+    }
+}
+
+component DockerCard inherits Card {
+    in property <bool> dk-up: false;
+    in property <int> dk-total: 0;
+    in property <float> dk-ratio: 0.0;
+    in property <string> dk-count: "0/0";
+    in property <string> dk-sub: "running";
+    in property <string> dk-meta: "";
+    in property <string> dk-more: "";
+    in property <string> dk0-name: "";   in property <string> dk0-status: ""; in property <color> dk0-color: #34d399;
+    in property <string> dk1-name: "";   in property <string> dk1-status: ""; in property <color> dk1-color: #34d399;
+    in property <string> dk2-name: "";   in property <string> dk2-status: ""; in property <color> dk2-color: #34d399;
+    in property <string> dk3-name: "";   in property <string> dk3-status: ""; in property <color> dk3-color: #64748b;
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding: 14px;
+        spacing: 14px;
+
+        // Left summary column
+        VerticalLayout {
+            width: 126px;
+            spacing: 3px;
+
+            HorizontalLayout {
+                spacing: 6px;
+                height: 14px;
+                Rectangle {
+                    width: 7px; height: 7px; border-radius: 4px;
+                    y: (parent.height - self.height) / 2;
+                    background: root.dk-up ? #38bdf8 : #f87171;
+                }
+                Text {
+                    min-width: 0px;
+                    text: "DOCKER";
+                    font-family: "Noto Sans";
+                    font-size: 11px;
+                    font-weight: 700;
+                    letter-spacing: 1.5px;
+                    color: root.dk-up ? #38bdf8 : #f87171;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                text: root.dk-count;
+                font-family: "Noto Mono";
+                font-size: 32px;
+                font-weight: 700;
+                color: #f4f7fb;
+                overflow: clip;
+            }
+            Text {
+                text: root.dk-sub;
+                font-family: "Noto Mono";
+                font-size: 11px;
+                color: #8ea0ba;
+                overflow: elide;
+            }
+
+            Rectangle { vertical-stretch: 1; }
+
+            // Ratio bar
+            Rectangle {
+                width: 100%;
+                height: 8px;
+                border-radius: 4px;
+                background: #ffffff12;
+                clip: true;
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    height: parent.height;
+                    width: parent.width * Math.clamp(root.dk-ratio, 0.0, 1.0);
+                    border-radius: 4px;
+                    background: #38e8ff;
+                }
+            }
+
+            Text {
+                text: root.dk-meta;
+                font-family: "Noto Mono";
+                font-size: 10px;
+                color: #6b7689;
+                overflow: elide;
+            }
+        }
+
+        // Vertical divider
+        Rectangle {
+            width: 1px;
+            background: #ffffff18;
+        }
+
+        // Right container list column
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            background: transparent;
+
+            if !root.dk-up: VerticalLayout {
+                width: 100%;
+                height: 100%;
+                alignment: center;
+                spacing: 4px;
+                Text {
+                    text: "Docker offline";
+                    font-family: "Noto Sans";
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #f87171;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "docker.sock unavailable";
+                    font-family: "Noto Mono";
+                    font-size: 10px;
+                    color: #6b7689;
+                    horizontal-alignment: center;
+                }
+            }
+
+            if root.dk-up && root.dk-total == 0: VerticalLayout {
+                width: 100%;
+                height: 100%;
+                alignment: center;
+                spacing: 5px;
+                Path {
+                    width: 28px;
+                    height: 28px;
+                    x: (parent.width - self.width) / 2;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    stroke: #38bdf8;
+                    stroke-width: 1.7px;
+                    stroke-line-cap: round;
+                    stroke-line-join: round;
+                    fill: transparent;
+                    commands: "M12 2L3 7v10l9 5 9-5V7l-9-5z M3 7l9 5 9-5 M12 12v10";
+                }
+                Text {
+                    text: "No containers";
+                    font-family: "Noto Sans";
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #8ea0ba;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "Docker CE engine ready";
+                    font-family: "Noto Mono";
+                    font-size: 10px;
+                    color: #526075;
+                    horizontal-alignment: center;
+                }
+            }
+
+            if root.dk-up && root.dk-total > 0: VerticalLayout {
+                width: 100%;
+                height: 100%;
+                alignment: center;
+                spacing: 6px;
+
+                if root.dk0-name != "": DockerRow { name: root.dk0-name; status: root.dk0-status; dot-color: root.dk0-color; }
+                if root.dk1-name != "": DockerRow { name: root.dk1-name; status: root.dk1-status; dot-color: root.dk1-color; }
+                if root.dk2-name != "": DockerRow { name: root.dk2-name; status: root.dk2-status; dot-color: root.dk2-color; }
+                if root.dk-more == "" && root.dk3-name != "": DockerRow { name: root.dk3-name; status: root.dk3-status; dot-color: root.dk3-color; }
+                if root.dk-more != "": Rectangle {
+                    height: 22px;
+                    border-radius: 7px;
+                    background: #0d1422;
+                    Text {
+                        text: root.dk-more;
+                        font-family: "Noto Mono";
+                        font-size: 10px;
+                        color: #6b7689;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component CpuHeroCard inherits Card {
+    in property <string> cpu-text;
+    in property <string> cpu-sub;
+    in property <string> cpu-wave;
+    in property <color> top-col;
+    in property <color> mid-col;
+    in property <color> bot-col;
+    in property <float> c0-ratio;
+    in property <string> c0-text;
+    in property <float> c1-ratio;
+    in property <string> c1-text;
+    in property <float> c2-ratio;
+    in property <string> c2-text;
+    in property <length> val-size: 40px;
+    in property <length> right-w: 102px;
+    in property <length> bar-w: 18px;
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding: 0px;
+        spacing: 0px;
+
+        VerticalLayout {
+            min-width: 0px;
+            preferred-width: 0px;
+            horizontal-stretch: 1;
+            padding: 0px;
+            spacing: 0px;
+
+            VerticalLayout {
+                padding-top: 14px;
+                padding-left: 16px;
+                padding-right: 12px;
+                spacing: 0px;
+
+                HorizontalLayout {
+                    Text {
+                        text: "CPU";
+                        font-family: "Noto Sans"; font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+                        color: #38e8ff; horizontal-stretch: 1; vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.cpu-sub;
+                        font-family: "Noto Mono"; font-size: 11px; color: #6b7689; vertical-alignment: center;
+                        overflow: clip;
+                    }
+                }
+                Text {
+                    text: root.cpu-text;
+                    font-family: "Noto Mono"; font-size: root.val-size; font-weight: 700; color: #f4f7fb;
+                    overflow: clip;
+                }
+            }
+
+            SingleWave {
+                vertical-stretch: 1;
+                area-path: root.cpu-wave;
+                top-col: root.top-col;
+                mid-col: root.mid-col;
+                bot-col: root.bot-col;
+            }
+        }
+
+        Rectangle { width: 1px; background: #ffffff18; }
+
+        VerticalLayout {
+            width: root.right-w + 16px;
+            padding-top: 14px;
+            padding-bottom: 12px;
+            padding-left: 8px;
+            padding-right: 8px;
+            HorizontalLayout {
+                spacing: 4px;
+                VBar { width: (parent.width - 8px) / 3; label: "L"; val-text: root.c0-text; ratio: root.c0-ratio; accent: #38e8ff; bar-w: root.bar-w; }
+                VBar { width: (parent.width - 8px) / 3; label: "B"; val-text: root.c1-text; ratio: root.c1-ratio; accent: #5eead4; bar-w: root.bar-w; }
+                VBar { width: (parent.width - 8px) / 3; label: "P"; val-text: root.c2-text; ratio: root.c2-ratio; accent: #818cf8; bar-w: root.bar-w; }
+            }
+        }
+    }
+}
+
+component GearButton inherits Rectangle {
+    in property <length> btn-size: 44px;
+    in property <bool> active: false;
+    in property <bool> animate-ui: true;
+    callback clicked();
+
+    property <bool> lit: g-ta.pressed || root.active;
+    property <color> bg-gpu: (root.animate-ui && root.lit) ? #2a2f3a : #14161be8;
+    property <color> bc-gpu: (root.animate-ui && root.lit) ? #ffffff55 : #ffffff24;
+    animate bg-gpu, bc-gpu { duration: 180ms; easing: ease-out; }
+
+    width: root.btn-size;
+    height: root.btn-size;
+    border-radius: 14px;
+    background: root.animate-ui ? root.bg-gpu : (root.lit ? #2a2f3a : #14161be8);
+    border-width: 1px;
+    border-color: root.animate-ui ? root.bc-gpu : (root.lit ? #ffffff55 : #ffffff24);
+
+    g-ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+
+    Path {
+        width: 22px;
+        height: 22px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        property <angle> rot-gpu: (root.animate-ui && root.active) ? 60deg : 0deg;
+        animate rot-gpu { duration: 260ms; easing: cubic-bezier(0.16, 1.0, 0.3, 1.0); }
+        transform-rotation: root.animate-ui ? self.rot-gpu : 0deg;
+        stroke: #f4f7fb;
+        stroke-width: 1.9px;
+        stroke-line-cap: round;
+        fill: transparent;
+        commands: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z";
+    }
+}
+
+component OptionPill inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 44px;
+    border-radius: 14px;
+    background: root.active ? #223042 : (ta.pressed ? #ffffff18 : #ffffff0d);
+    border-width: root.active ? 1.5px : 1px;
+    border-color: root.active ? #38e8ff : #ffffff1c;
+
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+
+    Text {
+        text: root.label;
+        font-family: "Noto Sans";
+        font-size: 13px;
+        font-weight: 700;
+        color: root.active ? #e6f6ff : #f4f7fb;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component BrightnessSlider inherits Rectangle {
+    in-out property <int> value: 31;
+    callback changed(int);
+    callback touch-ping();
+
+    height: 44px;
+    background: transparent;
+
+    property <length> pad: 15px;
+    property <length> usable-w: max(1px, root.width - root.pad * 2);
+    property <float> ratio: Math.clamp((root.value - 5) / 95.0, 0.0, 1.0);
+
+    function set-from-x(mx: length) {
+        root.value = Math.round(5.0 + Math.clamp((mx - root.pad) / root.usable-w, 0.0, 1.0) * 95.0);
+        root.changed(root.value);
+    }
+
+    Rectangle {
+        x: root.pad;
+        width: root.usable-w;
+        height: 12px;
+        y: (parent.height - self.height) / 2;
+        border-radius: 6px;
+        background: #ffffff14;
+        border-width: 1px;
+        border-color: #ffffff1c;
+        clip: true;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            height: parent.height;
+            width: parent.width * root.ratio;
+            border-radius: 6px;
+            background: #38e8ff;
+        }
+    }
+
+    Rectangle {
+        width: 28px;
+        height: 28px;
+        x: root.pad + root.usable-w * root.ratio - self.width / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 14px;
+        background: #f4f7fb;
+        border-width: 2px;
+        border-color: #38e8ff;
+    }
+
+    ta := TouchArea {
+        width: 100%;
+        height: 100%;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.touch-ping();
+                root.set-from-x(self.mouse-x);
+            } else if (self.pressed && event.kind == PointerEventKind.move) {
+                root.touch-ping();
+                root.set-from-x(self.mouse-x);
+            }
+        }
+    }
+}
+
+export struct WifiItem {
+    ssid: string,
+    rssi-text: string,
+    sig-color: color,
+    secured: bool,
+    connected: bool,
+    saved: bool,
+}
+
+component KbKey inherits Rectangle {
+    in property <string> label;
+    in property <bool> accent: false;
+    in property <bool> active: false;
+    in property <length> key-h: 44px;
+    callback pressed-key();
+
+    height: root.key-h;
+    border-radius: 10px;
+    background: root.accent ? (kta.pressed ? #0284c7 : #0ea5e9) : (root.active ? #223042 : (kta.pressed ? #ffffff2a : #ffffff10));
+    border-width: 1px;
+    border-color: root.accent ? #38bdf8 : (root.active ? #38e8ff : #ffffff1e);
+
+    kta := TouchArea {
+        clicked => { root.pressed-key(); }
+    }
+
+    Text {
+        text: root.label;
+        font-family: "Noto Mono";
+        font-size: root.label.character-count > 2 ? 11px : 15px;
+        font-weight: 700;
+        color: root.accent ? #041018 : #f4f7fb;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component TouchKeyboard inherits VerticalLayout {
+    in property <bool> compact: false;
+    callback key-tap(string);
+    callback backspace();
+    callback submit();
+    callback touch-ping();
+
+    property <bool> sym-mode: false;
+    property <bool> shift-on: false;
+    property <length> kh: root.compact ? 44px : 46px;
+    property <length> gap: root.compact ? 5px : 4px;
+
+    spacing: root.gap;
+
+    // Row 1
+    HorizontalLayout {
+        spacing: root.gap;
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "Q" : "q"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "W" : "w"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "E" : "e"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "R" : "r"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "T" : "t"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "Y" : "y"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "U" : "u"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "I" : "i"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "O" : "o"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "P" : "p"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "1"; pressed-key => { root.touch-ping(); root.key-tap("1"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "2"; pressed-key => { root.touch-ping(); root.key-tap("2"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "3"; pressed-key => { root.touch-ping(); root.key-tap("3"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "4"; pressed-key => { root.touch-ping(); root.key-tap("4"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "5"; pressed-key => { root.touch-ping(); root.key-tap("5"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "6"; pressed-key => { root.touch-ping(); root.key-tap("6"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "7"; pressed-key => { root.touch-ping(); root.key-tap("7"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "8"; pressed-key => { root.touch-ping(); root.key-tap("8"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "9"; pressed-key => { root.touch-ping(); root.key-tap("9"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "0"; pressed-key => { root.touch-ping(); root.key-tap("0"); } }
+    }
+
+    // Row 2
+    HorizontalLayout {
+        spacing: root.gap;
+        padding-left: root.sym-mode ? 0px : (root.compact ? 18px : 14px);
+        padding-right: root.sym-mode ? 0px : (root.compact ? 18px : 14px);
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "A" : "a"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "S" : "s"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "D" : "d"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "F" : "f"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "G" : "g"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "H" : "h"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "J" : "j"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "K" : "k"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "L" : "l"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "!"; pressed-key => { root.touch-ping(); root.key-tap("!"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "@"; pressed-key => { root.touch-ping(); root.key-tap("@"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "#"; pressed-key => { root.touch-ping(); root.key-tap("#"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "$"; pressed-key => { root.touch-ping(); root.key-tap("$"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "%"; pressed-key => { root.touch-ping(); root.key-tap("%"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "^"; pressed-key => { root.touch-ping(); root.key-tap("^"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "&"; pressed-key => { root.touch-ping(); root.key-tap("&"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "*"; pressed-key => { root.touch-ping(); root.key-tap("*"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "("; pressed-key => { root.touch-ping(); root.key-tap("("); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: ")"; pressed-key => { root.touch-ping(); root.key-tap(")"); } }
+    }
+
+    // Row 3
+    HorizontalLayout {
+        spacing: root.gap;
+        if !root.sym-mode: KbKey { horizontal-stretch: 1.4; key-h: root.kh; label: "⇧"; active: root.shift-on; pressed-key => { root.touch-ping(); root.shift-on = !root.shift-on; } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "Z" : "z"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "X" : "x"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "C" : "c"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "V" : "v"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "B" : "b"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "N" : "n"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+        if !root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: root.shift-on ? "M" : "m"; pressed-key => { root.touch-ping(); root.key-tap(self.label); } }
+
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "-"; pressed-key => { root.touch-ping(); root.key-tap("-"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "_"; pressed-key => { root.touch-ping(); root.key-tap("_"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "="; pressed-key => { root.touch-ping(); root.key-tap("="); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "+"; pressed-key => { root.touch-ping(); root.key-tap("+"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "."; pressed-key => { root.touch-ping(); root.key-tap("."); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: ","; pressed-key => { root.touch-ping(); root.key-tap(","); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "/"; pressed-key => { root.touch-ping(); root.key-tap("/"); } }
+        if root.sym-mode: KbKey { horizontal-stretch: 1; key-h: root.kh; label: "?"; pressed-key => { root.touch-ping(); root.key-tap("?"); } }
+
+        KbKey { horizontal-stretch: 1.5; key-h: root.kh; label: "⌫"; pressed-key => { root.touch-ping(); root.backspace(); } }
+    }
+
+    // Row 4
+    HorizontalLayout {
+        spacing: root.gap;
+        KbKey { horizontal-stretch: 1.6; key-h: root.kh; label: root.sym-mode ? "ABC" : "123"; active: root.sym-mode; pressed-key => { root.touch-ping(); root.sym-mode = !root.sym-mode; } }
+        KbKey { horizontal-stretch: 0.9; key-h: root.kh; label: "-"; pressed-key => { root.touch-ping(); root.key-tap("-"); } }
+        KbKey { horizontal-stretch: 3.4; key-h: root.kh; label: "Space"; pressed-key => { root.touch-ping(); root.key-tap(" "); } }
+        KbKey { horizontal-stretch: 0.9; key-h: root.kh; label: "_"; pressed-key => { root.touch-ping(); root.key-tap("_"); } }
+        KbKey { horizontal-stretch: 2.2; key-h: root.kh; label: "Connect"; accent: true; pressed-key => { root.touch-ping(); root.submit(); } }
+    }
+}
+
+component WifiModal inherits Rectangle {
+    in property <bool> compact: false;
+    in property <length> pad-top: 20px;
+    in property <length> pad-left: 16px;
+    in property <length> pad-right: 16px;
+    in property <bool> scanning: false;
+    in property <string> status-text: "";
+    in property <color> status-color: #38bdf8;
+    in property <[WifiItem]> items: [];
+    in property <bool> kb-open: false;
+    in property <string> kb-ssid: "";
+    in property <string> pw-text: "";
+    in property <string> pw-masked: "";
+    in property <bool> pw-visible: false;
+
+    callback close();
+    callback scan();
+    callback select-network(string, bool, bool, bool);
+    callback kb-key(string);
+    callback kb-backspace();
+    callback kb-toggle-show();
+    callback kb-cancel();
+    callback kb-submit();
+    callback touch-ping();
+
+    width: 100%;
+    height: 100%;
+    background: #000000aa;
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => {
+            root.touch-ping();
+            root.close();
+        }
+    }
+
+    Rectangle {
+        width: root.compact ? min(parent.width - root.pad-left - root.pad-right - 16px, 840px) : parent.width - 28px;
+        height: root.compact ? min(parent.height - 32px, 428px) : (root.kb-open ? 430px : 580px);
+        x: root.compact ? root.pad-left + (parent.width - root.pad-left - root.pad-right - self.width) / 2 : (parent.width - self.width) / 2;
+        y: root.compact ? 16px + (parent.height - 40px - self.height) / 2 : root.pad-top + 20px;
+        border-radius: 24px;
+        background: #14161bf2;
+        border-width: 1.5px;
+        border-color: #ffffff28;
+        clip: true;
+
+        TouchArea {
+            width: 100%;
+            height: 100%;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.touch-ping();
+                }
+            }
+        }
+
+        VerticalLayout {
+            padding: root.compact ? 14px : 18px;
+            spacing: root.compact ? 8px : 12px;
+
+            // Header
+            HorizontalLayout {
+                height: 36px;
+                spacing: 8px;
+                Text {
+                    text: root.kb-open ? ("WI-FI · " + root.kb-ssid) : "WI-FI";
+                    font-family: "Noto Sans";
+                    font-size: 13px;
+                    font-weight: 700;
+                    letter-spacing: 1.2px;
+                    color: #f4f7fb;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if !root.kb-open: Rectangle {
+                    width: root.scanning ? 94px : 68px;
+                    height: 32px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 10px;
+                    background: sc-ta.pressed ? #ffffff22 : #ffffff10;
+                    border-width: 1px;
+                    border-color: root.scanning ? #38bdf8 : #ffffff22;
+                    sc-ta := TouchArea {
+                        clicked => {
+                            if (!root.scanning) {
+                                root.touch-ping();
+                                root.scan();
+                            }
+                        }
+                    }
+                    Text {
+                        text: root.scanning ? "Scanning..." : "Scan";
+                        font-family: "Noto Sans";
+                        font-size: 11px;
+                        font-weight: 700;
+                        color: root.scanning ? #38bdf8 : #e6ecf5;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.kb-open: Rectangle {
+                    width: 68px;
+                    height: 32px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 10px;
+                    background: cb-ta.pressed ? #ffffff22 : #ffffff10;
+                    border-width: 1px;
+                    border-color: #ffffff22;
+                    cb-ta := TouchArea {
+                        clicked => {
+                            root.touch-ping();
+                            root.kb-cancel();
+                        }
+                    }
+                    Text {
+                        text: "Back";
+                        font-family: "Noto Sans";
+                        font-size: 11px;
+                        font-weight: 700;
+                        color: #e6ecf5;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle {
+                    width: 34px;
+                    height: 34px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 17px;
+                    background: wcl-ta.pressed ? #ffffff22 : #ffffff0d;
+                    border-width: 1px;
+                    border-color: #ffffff22;
+                    wcl-ta := TouchArea {
+                        clicked => {
+                            root.touch-ping();
+                            root.close();
+                        }
+                    }
+                    Path {
+                        width: 12px; height: 12px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        viewbox-width: 14; viewbox-height: 14;
+                        stroke: #f4f7fb;
+                        stroke-width: 2.0px;
+                        stroke-line-cap: round;
+                        commands: "M2 2 L12 12 M12 2 L2 12";
+                    }
+                }
+            }
+
+            if root.status-text != "": Text {
+                text: root.status-text;
+                font-family: "Noto Mono";
+                font-size: 11px;
+                font-weight: 700;
+                color: root.status-color;
+                overflow: elide;
+            }
+
+            // Mode A: Network List
+            if !root.kb-open: Flickable {
+                vertical-stretch: 1;
+                content-height: max(self.height, root.items.length * 50px);
+                VerticalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    for net in root.items: Rectangle {
+                        height: 44px;
+                        border-radius: 12px;
+                        background: net.connected ? #162a3a : (nta.pressed ? #ffffff1e : #ffffff0a);
+                        border-width: 1px;
+                        border-color: net.connected ? #38bdf8 : #ffffff18;
+
+                        nta := TouchArea {
+                            clicked => {
+                                root.touch-ping();
+                                root.select-network(net.ssid, net.secured, net.saved, net.connected);
+                            }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 14px;
+                            spacing: 10px;
+
+                            Rectangle {
+                                width: 8px; height: 8px; border-radius: 4px;
+                                y: (parent.height - self.height) / 2;
+                                background: net.connected ? #34d399 : net.sig-color;
+                            }
+                            Text {
+                                min-width: 0px;
+                                text: net.ssid;
+                                font-family: "Noto Mono";
+                                font-size: 13px;
+                                font-weight: 700;
+                                color: #f4f7fb;
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                            if net.connected: Text {
+                                text: "Connected";
+                                font-family: "Noto Sans";
+                                font-size: 10px;
+                                font-weight: 700;
+                                color: #34d399;
+                                vertical-alignment: center;
+                            }
+                            if !net.connected && net.saved: Text {
+                                text: "Saved";
+                                font-family: "Noto Sans";
+                                font-size: 10px;
+                                font-weight: 700;
+                                color: #38bdf8;
+                                vertical-alignment: center;
+                            }
+                            if !net.connected && !net.saved && net.secured: Text {
+                                text: "WPA";
+                                font-family: "Noto Mono";
+                                font-size: 10px;
+                                color: #94a3b8;
+                                vertical-alignment: center;
+                            }
+                            Text {
+                                text: net.rssi-text;
+                                font-family: "Noto Mono";
+                                font-size: 10px;
+                                color: #64748b;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    if root.items.length == 0: Text {
+                        text: root.scanning ? "Searching nearby Wi-Fi networks..." : "No networks found. Tap Scan to retry.";
+                        font-family: "Noto Mono";
+                        font-size: 11px;
+                        color: #6b7689;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+
+            // Mode B: Password entry + Touch Keyboard
+            if root.kb-open: VerticalLayout {
+                spacing: root.compact ? 8px : 12px;
+                vertical-stretch: 1;
+
+                HorizontalLayout {
+                    height: 44px;
+                    spacing: 8px;
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 12px;
+                        background: #0c0e12;
+                        border-width: 1px;
+                        border-color: #38bdf888;
+                        clip: true;
+
+                        Text {
+                            x: 14px;
+                            width: parent.width - 28px;
+                            height: parent.height;
+                            text: root.pw-text == "" ? "Enter Wi-Fi password (8-63 chars)" : (root.pw-visible ? root.pw-text : root.pw-masked);
+                            font-family: "Noto Mono";
+                            font-size: 13px;
+                            color: root.pw-text == "" ? #526075 : #f4f7fb;
+                            vertical-alignment: center;
+                            overflow: clip;
+                        }
+                    }
+
+                    Rectangle {
+                        width: 60px;
+                        border-radius: 12px;
+                        background: sh-ta.pressed ? #ffffff22 : #ffffff10;
+                        border-width: 1px;
+                        border-color: #ffffff22;
+                        sh-ta := TouchArea {
+                            clicked => {
+                                root.touch-ping();
+                                root.kb-toggle-show();
+                            }
+                        }
+                        Text {
+                            text: root.pw-visible ? "Hide" : "Show";
+                            font-family: "Noto Sans";
+                            font-size: 11px;
+                            font-weight: 700;
+                            color: #e6ecf5;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                TouchKeyboard {
+                    compact: root.compact;
+                    touch-ping => { root.touch-ping(); }
+                    key-tap(ch) => { root.kb-key(ch); }
+                    backspace => { root.kb-backspace(); }
+                    submit => { root.kb-submit(); }
+                }
+            }
+        }
+    }
+}
+
+component HourStepper inherits Rectangle {
+    in property <int> hour: 0;
+    in property <bool> dimmed: false;
+    callback step(int);
+    callback touch-ping();
+
+    height: 34px;
+    border-radius: 10px;
+    background: #ffffff0c;
+    border-width: 1px;
+    border-color: #ffffff1e;
+    opacity: root.dimmed ? 0.42 : 1.0;
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 2px;
+        padding-right: 2px;
+
+        Rectangle {
+            width: 30px;
+            height: 100%;
+            border-radius: 8px;
+            background: minus-ta.pressed ? #ffffff20 : transparent;
+            minus-ta := TouchArea {
+                clicked => {
+                    root.touch-ping();
+                    root.step(-1);
+                }
+            }
+            Text {
+                text: "−";
+                font-family: "Noto Mono";
+                font-size: 16px;
+                font-weight: 700;
+                color: #cbd5e1;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: (root.hour < 10 ? "0" : "") + root.hour + ":00";
+            font-family: "Noto Mono";
+            font-size: 12px;
+            font-weight: 700;
+            color: #f4f7fb;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        Rectangle {
+            width: 30px;
+            height: 100%;
+            border-radius: 8px;
+            background: plus-ta.pressed ? #ffffff20 : transparent;
+            plus-ta := TouchArea {
+                clicked => {
+                    root.touch-ping();
+                    root.step(1);
+                }
+            }
+            Text {
+                text: "+";
+                font-family: "Noto Mono";
+                font-size: 15px;
+                font-weight: 700;
+                color: #cbd5e1;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+component NightColorPill inherits Rectangle {
+    in property <string> label;
+    in property <color> swatch;
+    in property <color> active-bg;
+    in property <bool> active: false;
+    in property <bool> dimmed: false;
+    callback clicked();
+
+    height: 34px;
+    border-radius: 10px;
+    background: root.active ? root.active-bg : (ta.pressed ? #ffffff18 : #ffffff0a);
+    border-width: 1px;
+    border-color: root.active ? root.swatch : #ffffff1c;
+    opacity: root.dimmed ? 0.42 : 1.0;
+
+    ta := TouchArea {
+        clicked => { root.clicked(); }
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        alignment: center;
+        spacing: 7px;
+
+        Rectangle {
+            width: 10px;
+            height: 10px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 5px;
+            background: root.swatch;
+        }
+        Text {
+            text: root.label;
+            font-family: "Noto Sans";
+            font-size: 12px;
+            font-weight: 700;
+            color: root.active ? #f4f7fb : #cbd5e1;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component PowerConfirmModal inherits Rectangle {
+    in property <int> action: 0; // 1 = Reboot, 2 = Shutdown
+    in property <bool> compact: false;
+    in property <string> device-name: "Device";
+    in property <length> pad-left: 16px;
+    in property <length> pad-right: 16px;
+    callback cancel();
+    callback confirm();
+    callback touch-ping();
+
+    width: 100%;
+    height: 100%;
+    background: #000000cc;
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => {
+            root.touch-ping();
+            root.cancel();
+        }
+    }
+
+    Rectangle {
+        width: root.compact ? 420px : min(parent.width - 56px, 370px);
+        height: 196px;
+        x: root.compact ? root.pad-left + (parent.width - root.pad-left - root.pad-right - self.width) / 2 : (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 22px;
+        background: #14161bf7;
+        border-width: 1.5px;
+        border-color: #ffffff2c;
+
+        TouchArea {
+            width: 100%;
+            height: 100%;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.touch-ping();
+                }
+            }
+        }
+
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            padding: 22px;
+            spacing: 10px;
+            alignment: space-between;
+
+            VerticalLayout {
+                spacing: 6px;
+                Text {
+                    text: root.action == 1 ? ("Reboot " + root.device-name + "?") : ("Shut Down " + root.device-name + "?");
+                    font-family: "Noto Sans";
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: root.action == 1 ? #fbbf24 : #f87171;
+                }
+                Text {
+                    text: root.action == 1 ? "The system will restart immediately." : "The system will power off completely.";
+                    font-family: "Noto Sans";
+                    font-size: 13px;
+                    color: #94a3b8;
+                    wrap: word-wrap;
+                }
+            }
+
+            HorizontalLayout {
+                height: 44px;
+                spacing: 12px;
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    border-radius: 12px;
+                    background: cancel-ta.pressed ? #ffffff24 : #ffffff12;
+                    border-width: 1px;
+                    border-color: #ffffff26;
+                    cancel-ta := TouchArea {
+                        clicked => {
+                            root.touch-ping();
+                            root.cancel();
+                        }
+                    }
+                    Text {
+                        text: "Cancel";
+                        font-family: "Noto Sans";
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: #e2e8f0;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    border-radius: 12px;
+                    background: root.action == 1
+                        ? (ok-ta.pressed ? #f59e0b50 : #f59e0b33)
+                        : (ok-ta.pressed ? #ef444455 : #ef444438);
+                    border-width: 1px;
+                    border-color: root.action == 1 ? #f59e0b99 : #ef4444a8;
+                    ok-ta := TouchArea {
+                        clicked => {
+                            root.touch-ping();
+                            root.confirm();
+                        }
+                    }
+                    Text {
+                        text: root.action == 1 ? "Reboot" : "Shutdown";
+                        font-family: "Noto Sans";
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: root.action == 1 ? #fde68a : #fecaca;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component SettingsGroup inherits Rectangle {
+    in property <string> title;
+    in property <string> badge: "";
+    in property <color> badge-color: #6b7689;
+    in property <length> pad: 12px;
+    in property <length> gap: 8px;
+
+    border-radius: 16px;
+    background: #ffffff07;
+    border-width: 1px;
+    border-color: #ffffff16;
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: root.pad;
+        spacing: root.gap;
+        alignment: start;
+
+        HorizontalLayout {
+            height: 15px;
+            Text {
+                text: root.title;
+                font-family: "Noto Sans";
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 1.5px;
+                color: #94a3b8;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            if root.badge != "": Text {
+                text: root.badge;
+                font-family: "Noto Mono";
+                font-size: 11px;
+                font-weight: 700;
+                color: root.badge-color;
+                vertical-alignment: center;
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: #ffffff10;
+        }
+
+        @children
+    }
+}
+
+component MarginStepperRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <int> value;
+    callback step(int);
+    callback touch-ping();
+
+    height: 36px;
+    spacing: 8px;
+
+    Text {
+        width: 62px;
+        text: root.label;
+        font-family: "Noto Sans";
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+        color: #94a3b8;
+        vertical-alignment: center;
+    }
+
+    Rectangle {
+        horizontal-stretch: 1;
+        border-radius: 10px;
+        background: #ffffff0c;
+        border-width: 1px;
+        border-color: #ffffff1e;
+
+        HorizontalLayout {
+            width: 100%;
+            height: 100%;
+            padding-left: 3px;
+            padding-right: 3px;
+
+            Rectangle {
+                width: 48px;
+                height: 100%;
+                border-radius: 8px;
+                background: m-ta.pressed ? #ffffff24 : transparent;
+                m-ta := TouchArea {
+                    clicked => {
+                        root.touch-ping();
+                        root.step(-4);
+                    }
+                }
+                Text {
+                    text: "−4";
+                    font-family: "Noto Mono";
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #cbd5e1;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                horizontal-stretch: 1;
+                text: root.value + " dp";
+                font-family: "Noto Mono";
+                font-size: 13px;
+                font-weight: 700;
+                color: #38e8ff;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            Rectangle {
+                width: 48px;
+                height: 100%;
+                border-radius: 8px;
+                background: p-ta.pressed ? #ffffff24 : transparent;
+                p-ta := TouchArea {
+                    clicked => {
+                        root.touch-ping();
+                        root.step(4);
+                    }
+                }
+                Text {
+                    text: "+4";
+                    font-family: "Noto Mono";
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #cbd5e1;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+component MarginsModal inherits Rectangle {
+    in property <bool> compact: false;
+    in property <int> safe-top: 0;
+    in property <int> safe-bottom: 0;
+    in property <int> safe-left: 0;
+    in property <int> safe-right: 0;
+    callback step-margin(int, int);
+    callback reset-margins();
+    callback close();
+    callback touch-ping();
+
+    width: 100%;
+    height: 100%;
+    // Light scrim so user can see live edges shifting behind the modal
+    background: #00000066;
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => {
+            root.touch-ping();
+            root.close();
+        }
+    }
+
+    Rectangle {
+        width: root.compact ? 420px : min(parent.width - 40px, 380px);
+        height: 312px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 22px;
+        background: #14161bf2;
+        border-width: 1.5px;
+        border-color: #ffffff2c;
+
+        TouchArea {
+            width: 100%;
+            height: 100%;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.touch-ping();
+                }
+            }
+        }
+
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            padding: 20px;
+            spacing: 12px;
+
+            Text {
+                text: "DISPLAY MARGINS (PHYSICAL DP)";
+                font-family: "Noto Sans";
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 1.4px;
+                color: #f4f7fb;
+            }
+
+            MarginStepperRow { label: "TOP";    value: root.safe-top;    touch-ping => { root.touch-ping(); } step(d) => { root.step-margin(0, d); } }
+            MarginStepperRow { label: "BOTTOM"; value: root.safe-bottom; touch-ping => { root.touch-ping(); } step(d) => { root.step-margin(1, d); } }
+            MarginStepperRow { label: "LEFT";   value: root.safe-left;   touch-ping => { root.touch-ping(); } step(d) => { root.step-margin(2, d); } }
+            MarginStepperRow { label: "RIGHT";  value: root.safe-right;  touch-ping => { root.touch-ping(); } step(d) => { root.step-margin(3, d); } }
+
+            HorizontalLayout {
+                height: 40px;
+                spacing: 10px;
+                Rectangle {
+                    horizontal-stretch: 1;
+                    border-radius: 12px;
+                    background: rst-ta.pressed ? #ffffff24 : #ffffff10;
+                    border-width: 1px;
+                    border-color: #ffffff24;
+                    rst-ta := TouchArea {
+                        clicked => {
+                            root.touch-ping();
+                            root.reset-margins();
+                        }
+                    }
+                    Text {
+                        text: "Reset";
+                        font-family: "Noto Sans"; font-size: 13px; font-weight: 600;
+                        color: #cbd5e1;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    border-radius: 12px;
+                    background: dn-ta.pressed ? #38e8ff40 : #38e8ff26;
+                    border-width: 1px;
+                    border-color: #38e8ff80;
+                    dn-ta := TouchArea {
+                        clicked => {
+                            root.touch-ping();
+                            root.close();
+                        }
+                    }
+                    Text {
+                        text: "Done";
+                        font-family: "Noto Sans"; font-size: 13px; font-weight: 700;
+                        color: #e0f9ff;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
+
+component SettingsSheet inherits Rectangle {
+    in property <bool> open: false;
+    in property <bool> is-landscape: false;
+    in property <bool> is-lite-mode: false;
+    in property <int> timeout-secs: 60;
+    in-out property <int> brightness: 31;
+    in property <bool> compact: false;
+    in property <string> wifi-ssid: "";
+    in property <bool> has-backlight: true;
+    in property <bool> has-wifi: true;
+    in property <bool> has-power-actions: true;
+    in property <int> safe-top: 0;
+    in property <int> safe-bottom: 0;
+    in property <int> safe-left: 0;
+    in property <int> safe-right: 0;
+    in property <length> pad-top: 20px;
+    in property <length> pad-left: 16px;
+    in property <length> pad-right: 16px;
+    in property <int> night-mode: 1;
+    in property <int> night-start: 0;
+    in property <int> night-end: 6;
+    in property <int> night-color: 0;
+
+    callback close();
+    callback touch-ping();
+    callback set-orientation(bool);
+    callback set-timeout(int);
+    callback set-brightness(int);
+    callback set-lite-mode(bool);
+    callback open-wifi();
+    callback open-margins();
+    callback set-night-mode(int);
+    callback step-night-start(int);
+    callback step-night-end(int);
+    callback set-night-color(int);
+    callback request-power-action(int);
+
+    property <string> margin-summary: "Margins · T" + root.safe-top + " B" + root.safe-bottom + " L" + root.safe-left + " R" + root.safe-right + "  ›";
+
+    property <string> night-color-name: root.night-color == 2 ? "Amber" : (root.night-color == 1 ? "Warm" : "Red");
+    property <color> night-accent: root.night-color == 2 ? #f59e0b : (root.night-color == 1 ? #fb923c : #f87171);
+    property <string> night-summary: root.night-mode == 0
+        ? "Off"
+        : (root.night-mode == 2
+            ? ("Always " + root.night-color-name)
+            : (root.night-color-name + " · " + (root.night-start < 10 ? "0" : "") + root.night-start + ":00–" + (root.night-end < 10 ? "0" : "") + root.night-end + ":00"));
+
+    property <float> anim-gpu: (!root.is-lite-mode && root.open) ? 1.0 : 0.0;
+    animate anim-gpu { duration: 190ms; easing: ease-in-out; }
+    property <float> anim-t: root.is-lite-mode ? (root.open ? 1.0 : 0.0) : root.anim-gpu;
+
+    width: 100%;
+    height: 100%;
+    visible: root.open || root.anim-t > 0.005;
+    background: #00000000;
+
+    // Smoothly fading scrim backdrop
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000aa;
+        opacity: root.anim-t;
+    }
+
+    if root.open: TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => {
+            root.touch-ping();
+            root.close();
+        }
+    }
+
+    Rectangle {
+        property <length> target-y: root.compact ? 12px + (parent.height - 24px - self.height) / 2 : root.pad-top + 20px;
+        width: root.compact ? min(parent.width - root.pad-left - root.pad-right - 12px, 840px) : parent.width - 36px;
+        height: root.compact ? min(parent.height - 24px, 446px) : 736px;
+        x: root.compact ? root.pad-left + (parent.width - root.pad-left - root.pad-right - self.width) / 2 : (parent.width - self.width) / 2;
+        y: self.target-y;
+        opacity: root.anim-t;
+        border-radius: 24px;
+        background: #14161bf2;
+        border-width: 1.5px;
+        border-color: #ffffff28;
+        clip: true;
+
+        if root.open: TouchArea {
+            width: 100%;
+            height: 100%;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down) {
+                    root.touch-ping();
+                }
+            }
+        }
+
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            padding: root.compact ? 14px : 18px;
+            spacing: root.compact ? 10px : 12px;
+
+            HorizontalLayout {
+                height: root.compact ? 34px : 36px;
+                Text {
+                    text: "SETTINGS";
+                    font-family: "Noto Sans";
+                    font-size: 14px;
+                    font-weight: 700;
+                    letter-spacing: 1.8px;
+                    color: #f4f7fb;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                }
+                Rectangle {
+                    width: 34px;
+                    height: 34px;
+                    border-radius: 17px;
+                    background: cl-ta.pressed ? #ffffff22 : #ffffff0d;
+                    border-width: 1px;
+                    border-color: #ffffff22;
+                    cl-ta := TouchArea {
+                        clicked => {
+                            root.touch-ping();
+                            root.close();
+                        }
+                    }
+                    Path {
+                        width: 14px; height: 14px;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        viewbox-width: 14; viewbox-height: 14;
+                        stroke: #cbd5e1;
+                        stroke-width: 2.0px;
+                        stroke-line-cap: round;
+                        commands: "M2 2 L12 12 M12 2 L2 12";
+                    }
+                }
+            }
+
+            // ==================== PORTRAIT (3 stacked group cards) ====================
+            if !root.compact: VerticalLayout {
+                spacing: 12px;
+                vertical-stretch: 1;
+
+                SettingsGroup {
+                    title: "DISPLAY";
+                    badge: root.has-backlight ? (root.brightness + "%") : "";
+                    badge-color: #38e8ff;
+                    pad: 13px;
+                    gap: 8px;
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        OptionPill { horizontal-stretch: 1; height: 36px; label: "Portrait";  active: !root.is-landscape; clicked => { root.touch-ping(); root.set-orientation(false); } }
+                        OptionPill { horizontal-stretch: 1; height: 36px; label: "Landscape"; active: root.is-landscape;  clicked => { root.touch-ping(); root.set-orientation(true); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        OptionPill { horizontal-stretch: 1; height: 36px; label: "GPU";  active: !root.is-lite-mode; clicked => { root.touch-ping(); root.set-lite-mode(false); } }
+                        OptionPill { horizontal-stretch: 1; height: 36px; label: "Lite"; active: root.is-lite-mode;  clicked => { root.touch-ping(); root.set-lite-mode(true); } }
+                    }
+                    if root.has-backlight: BrightnessSlider {
+                        value <=> root.brightness;
+                        touch-ping => { root.touch-ping(); }
+                        changed(v) => { root.set-brightness(v); }
+                    }
+                    OptionPill {
+                        height: 34px;
+                        label: root.margin-summary;
+                        active: false;
+                        clicked => { root.touch-ping(); root.open-margins(); }
+                    }
+                }
+
+                SettingsGroup {
+                    title: "SCREENSAVER";
+                    badge: root.night-summary;
+                    badge-color: root.night-mode == 0 ? #6b7689 : root.night-accent;
+                    pad: 13px;
+                    gap: 8px;
+
+                    Text {
+                        text: "TIMEOUT";
+                        font-family: "Noto Sans"; font-size: 9px; font-weight: 700; letter-spacing: 1.3px;
+                        color: #64748b;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "30s"; active: root.timeout-secs == 30;  clicked => { root.touch-ping(); root.set-timeout(30); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "1m";  active: root.timeout-secs == 60;  clicked => { root.touch-ping(); root.set-timeout(60); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "2m";  active: root.timeout-secs == 120; clicked => { root.touch-ping(); root.set-timeout(120); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "3m";  active: root.timeout-secs == 180; clicked => { root.touch-ping(); root.set-timeout(180); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "5m";  active: root.timeout-secs == 300; clicked => { root.touch-ping(); root.set-timeout(300); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "∞";   active: root.timeout-secs == 0;   clicked => { root.touch-ping(); root.set-timeout(0); } }
+                    }
+
+                    Text {
+                        text: "NIGHT MODE";
+                        font-family: "Noto Sans"; font-size: 9px; font-weight: 700; letter-spacing: 1.3px;
+                        color: #64748b;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "Off";    active: root.night-mode == 0; clicked => { root.touch-ping(); root.set-night-mode(0); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "Auto";   active: root.night-mode == 1; clicked => { root.touch-ping(); root.set-night-mode(1); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "Always"; active: root.night-mode == 2; clicked => { root.touch-ping(); root.set-night-mode(2); } }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        HourStepper {
+                            horizontal-stretch: 1;
+                            hour: root.night-start;
+                            dimmed: root.night-mode != 1;
+                            touch-ping => { root.touch-ping(); }
+                            step(d) => { root.step-night-start(d); }
+                        }
+                        Text {
+                            width: 18px;
+                            text: "→";
+                            font-family: "Noto Mono"; font-size: 14px; font-weight: 700;
+                            color: root.night-mode == 1 ? root.night-accent : #475569;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        HourStepper {
+                            horizontal-stretch: 1;
+                            hour: root.night-end;
+                            dimmed: root.night-mode != 1;
+                            touch-ping => { root.touch-ping(); }
+                            step(d) => { root.step-night-end(d); }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 6px;
+                        NightColorPill {
+                            horizontal-stretch: 1;
+                            label: "Red";
+                            swatch: #dc2626;
+                            active-bg: #dc26262e;
+                            active: root.night-color == 0;
+                            dimmed: root.night-mode == 0;
+                            clicked => { root.touch-ping(); root.set-night-color(0); }
+                        }
+                        NightColorPill {
+                            horizontal-stretch: 1;
+                            label: "Warm";
+                            swatch: #ea580c;
+                            active-bg: #ea580c2e;
+                            active: root.night-color == 1;
+                            dimmed: root.night-mode == 0;
+                            clicked => { root.touch-ping(); root.set-night-color(1); }
+                        }
+                        NightColorPill {
+                            horizontal-stretch: 1;
+                            label: "Amber";
+                            swatch: #d97706;
+                            active-bg: #d977062e;
+                            active: root.night-color == 2;
+                            dimmed: root.night-mode == 0;
+                            clicked => { root.touch-ping(); root.set-night-color(2); }
+                        }
+                    }
+                }
+
+                if root.has-wifi || root.has-power-actions: SettingsGroup {
+                    title: "SYSTEM";
+                    pad: 13px;
+                    gap: 9px;
+
+                    if root.has-wifi: OptionPill {
+                        height: 38px;
+                        label: root.wifi-ssid != "" ? ("Wi-Fi · " + root.wifi-ssid + "  ›") : "Wi-Fi · Configure  ›";
+                        active: false;
+                        clicked => { root.touch-ping(); root.open-wifi(); }
+                    }
+
+                    if root.has-power-actions: HorizontalLayout {
+                        height: 38px;
+                        spacing: 8px;
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 12px;
+                            background: p-reb-ta.pressed ? #f59e0b30 : #f59e0b16;
+                            border-width: 1px;
+                            border-color: #f59e0b55;
+                            p-reb-ta := TouchArea {
+                                clicked => { root.touch-ping(); root.request-power-action(1); }
+                            }
+                            Text {
+                                text: "Reboot";
+                                font-family: "Noto Sans"; font-size: 13px; font-weight: 700;
+                                color: #fbbf24;
+                                horizontal-alignment: center; vertical-alignment: center;
+                            }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 12px;
+                            background: p-off-ta.pressed ? #ef444432 : #ef444416;
+                            border-width: 1px;
+                            border-color: #ef444455;
+                            p-off-ta := TouchArea {
+                                clicked => { root.touch-ping(); root.request-power-action(2); }
+                            }
+                            Text {
+                                text: "Shutdown";
+                                font-family: "Noto Sans"; font-size: 13px; font-weight: 700;
+                                color: #f87171;
+                                horizontal-alignment: center; vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ==================== LANDSCAPE (2-column group cards) ====================
+            if root.compact: HorizontalLayout {
+                spacing: 12px;
+                vertical-stretch: 1;
+
+                // Left column: DISPLAY + SYSTEM
+                VerticalLayout {
+                    width: (parent.width - 12px) * 0.48;
+                    spacing: 10px;
+
+                    SettingsGroup {
+                        title: "DISPLAY";
+                        badge: root.has-backlight ? (root.brightness + "%") : "";
+                        badge-color: #38e8ff;
+                        pad: 11px;
+                        gap: 7px;
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            OptionPill { horizontal-stretch: 1; height: 34px; label: "Portrait";  active: !root.is-landscape; clicked => { root.touch-ping(); root.set-orientation(false); } }
+                            OptionPill { horizontal-stretch: 1; height: 34px; label: "Landscape"; active: root.is-landscape;  clicked => { root.touch-ping(); root.set-orientation(true); } }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            OptionPill { horizontal-stretch: 1; height: 34px; label: "GPU";  active: !root.is-lite-mode; clicked => { root.touch-ping(); root.set-lite-mode(false); } }
+                            OptionPill { horizontal-stretch: 1; height: 34px; label: "Lite"; active: root.is-lite-mode;  clicked => { root.touch-ping(); root.set-lite-mode(true); } }
+                        }
+                        if root.has-backlight: BrightnessSlider {
+                            value <=> root.brightness;
+                            touch-ping => { root.touch-ping(); }
+                            changed(v) => { root.set-brightness(v); }
+                        }
+                        OptionPill {
+                            height: 32px;
+                            label: root.margin-summary;
+                            active: false;
+                            clicked => { root.touch-ping(); root.open-margins(); }
+                        }
+                    }
+
+                    if root.has-wifi || root.has-power-actions: SettingsGroup {
+                        title: "SYSTEM";
+                        pad: 11px;
+                        gap: 7px;
+                        vertical-stretch: 1;
+
+                        if root.has-wifi: OptionPill {
+                            height: 36px;
+                            label: root.wifi-ssid != "" ? ("Wi-Fi · " + root.wifi-ssid + "  ›") : "Wi-Fi · Configure  ›";
+                            active: false;
+                            clicked => { root.touch-ping(); root.open-wifi(); }
+                        }
+
+                        if root.has-power-actions: HorizontalLayout {
+                            height: 36px;
+                            spacing: 8px;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: 12px;
+                                background: l-reb-ta.pressed ? #f59e0b30 : #f59e0b16;
+                                border-width: 1px;
+                                border-color: #f59e0b55;
+                                l-reb-ta := TouchArea {
+                                    clicked => { root.touch-ping(); root.request-power-action(1); }
+                                }
+                                Text {
+                                    text: "Reboot";
+                                    font-family: "Noto Sans"; font-size: 13px; font-weight: 700;
+                                    color: #fbbf24;
+                                    horizontal-alignment: center; vertical-alignment: center;
+                                }
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: 12px;
+                                background: l-off-ta.pressed ? #ef444432 : #ef444416;
+                                border-width: 1px;
+                                border-color: #ef444455;
+                                l-off-ta := TouchArea {
+                                    clicked => { root.touch-ping(); root.request-power-action(2); }
+                                }
+                                Text {
+                                    text: "Shutdown";
+                                    font-family: "Noto Sans"; font-size: 13px; font-weight: 700;
+                                    color: #f87171;
+                                    horizontal-alignment: center; vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Right column: SCREENSAVER
+                VerticalLayout {
+                    width: (parent.width - 12px) * 0.52;
+                    spacing: 10px;
+
+                    SettingsGroup {
+                        title: "SCREENSAVER";
+                        badge: root.night-summary;
+                        badge-color: root.night-mode == 0 ? #6b7689 : root.night-accent;
+                        pad: 12px;
+                        gap: 8px;
+                        vertical-stretch: 1;
+
+                        Text {
+                            text: "TIMEOUT";
+                            font-family: "Noto Sans"; font-size: 9px; font-weight: 700; letter-spacing: 1.3px;
+                            color: #64748b;
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            OptionPill { horizontal-stretch: 1; height: 36px; label: "30s"; active: root.timeout-secs == 30;  clicked => { root.touch-ping(); root.set-timeout(30); } }
+                            OptionPill { horizontal-stretch: 1; height: 36px; label: "1m";  active: root.timeout-secs == 60;  clicked => { root.touch-ping(); root.set-timeout(60); } }
+                            OptionPill { horizontal-stretch: 1; height: 36px; label: "2m";  active: root.timeout-secs == 120; clicked => { root.touch-ping(); root.set-timeout(120); } }
+                            OptionPill { horizontal-stretch: 1; height: 36px; label: "3m";  active: root.timeout-secs == 180; clicked => { root.touch-ping(); root.set-timeout(180); } }
+                            OptionPill { horizontal-stretch: 1; height: 36px; label: "5m";  active: root.timeout-secs == 300; clicked => { root.touch-ping(); root.set-timeout(300); } }
+                            OptionPill { horizontal-stretch: 1; height: 36px; label: "∞";   active: root.timeout-secs == 0;   clicked => { root.touch-ping(); root.set-timeout(0); } }
+                        }
+
+                        Text {
+                            text: "NIGHT MODE";
+                            font-family: "Noto Sans"; font-size: 9px; font-weight: 700; letter-spacing: 1.3px;
+                            color: #64748b;
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            OptionPill { horizontal-stretch: 1; height: 36px; label: "Off";    active: root.night-mode == 0; clicked => { root.touch-ping(); root.set-night-mode(0); } }
+                            OptionPill { horizontal-stretch: 1; height: 36px; label: "Auto";   active: root.night-mode == 1; clicked => { root.touch-ping(); root.set-night-mode(1); } }
+                            OptionPill { horizontal-stretch: 1; height: 36px; label: "Always"; active: root.night-mode == 2; clicked => { root.touch-ping(); root.set-night-mode(2); } }
+                        }
+
+                        Text {
+                            text: "SCHEDULE";
+                            font-family: "Noto Sans"; font-size: 9px; font-weight: 700; letter-spacing: 1.3px;
+                            color: #64748b;
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            HourStepper {
+                                horizontal-stretch: 1;
+                                height: 36px;
+                                hour: root.night-start;
+                                dimmed: root.night-mode != 1;
+                                touch-ping => { root.touch-ping(); }
+                                step(d) => { root.step-night-start(d); }
+                            }
+                            Text {
+                                width: 16px;
+                                text: "→";
+                                font-family: "Noto Mono"; font-size: 13px; font-weight: 700;
+                                color: root.night-mode == 1 ? root.night-accent : #475569;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            HourStepper {
+                                horizontal-stretch: 1;
+                                height: 36px;
+                                hour: root.night-end;
+                                dimmed: root.night-mode != 1;
+                                touch-ping => { root.touch-ping(); }
+                                step(d) => { root.step-night-end(d); }
+                            }
+                        }
+
+                        Text {
+                            text: "COLOR";
+                            font-family: "Noto Sans"; font-size: 9px; font-weight: 700; letter-spacing: 1.3px;
+                            color: #64748b;
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            NightColorPill {
+                                horizontal-stretch: 1;
+                                label: "Red";
+                                swatch: #dc2626;
+                                active-bg: #dc26262e;
+                                active: root.night-color == 0;
+                                dimmed: root.night-mode == 0;
+                                clicked => { root.touch-ping(); root.set-night-color(0); }
+                            }
+                            NightColorPill {
+                                horizontal-stretch: 1;
+                                label: "Warm";
+                                swatch: #ea580c;
+                                active-bg: #ea580c2e;
+                                active: root.night-color == 1;
+                                dimmed: root.night-mode == 0;
+                                clicked => { root.touch-ping(); root.set-night-color(1); }
+                            }
+                            NightColorPill {
+                                horizontal-stretch: 1;
+                                label: "Amber";
+                                swatch: #d97706;
+                                active-bg: #d977062e;
+                                active: root.night-color == 2;
+                                dimmed: root.night-mode == 0;
+                                clicked => { root.touch-ping(); root.set-night-color(2); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export struct DashboardData {
+    time-text: string,
+    date-short: string,
+    uptime-text: string,
+
+    cpu-text: string,
+    cpu-sub: string,
+    cpu-hot: int,
+    cpu-wave: string,
+    c0-ratio: float,
+    c0-text: string,
+    c1-ratio: float,
+    c1-text: string,
+    c2-ratio: float,
+    c2-text: string,
+
+    bat-pct: int,
+    bat-ratio: float,
+    bat-plugged: bool,
+    pwr-mode: int,
+    pwr-label: string,
+    pwr-watts: string,
+    pwr-color: color,
+    bat-v-text: string,
+
+    ram-text: string,
+    ram-sub: string,
+    ram-wave: string,
+
+    disk-text: string,
+    disk-sub: string,
+    disk-ratio: float,
+
+    t-cpu-val: string,
+    t-cpu-ratio: float,
+    t-cpu-color: color,
+    t-gpu-val: string,
+    t-gpu-ratio: float,
+    t-gpu-color: color,
+    t-wlan-val: string,
+    t-wlan-ratio: float,
+    t-wlan-color: color,
+    t-pmic-val: string,
+    t-pmic-ratio: float,
+    t-pmic-color: color,
+    t-bat-val: string,
+    t-bat-ratio: float,
+    t-bat-color: color,
+
+    wifi-up: bool,
+    wifi-ip: string,
+    wifi-ssid: string,
+    wan-ip: string,
+    vpn-tag: string,
+    vpn-ip: string,
+    wifi-sig: string,
+    rx-text: string,
+    tx-text: string,
+    net-wave: string,
+    usb-up: bool,
+
+    dk-up: bool,
+    dk-total: int,
+    dk-ratio: float,
+    dk-count: string,
+    dk-sub: string,
+    dk-meta: string,
+    dk-more: string,
+    dk0-name: string, dk0-status: string, dk0-color: color,
+    dk1-name: string, dk1-status: string, dk1-color: color,
+    dk2-name: string, dk2-status: string, dk2-color: color,
+    dk3-name: string, dk3-status: string, dk3-color: color,
+    failed-count: int,
+
+    ht-cpu-bar: string,
+    ht-c0-bar: string,
+    ht-c1-bar: string,
+    ht-c2-bar: string,
+    ht-cpu-spark: string,
+    ht-ram-bar: string,
+    ht-ram-sub: string,
+    ht-swp-show: bool,
+    ht-swp-bar: string,
+    ht-swp-pct: string,
+    ht-swp-sub: string,
+    ht-dsk-bar: string,
+    ht-t-cpu-bar: string,
+    ht-t-gpu-bar: string,
+    ht-t-wlan-bar: string,
+    ht-t-pmic-bar: string,
+    ht-t-bat-bar: string,
+    ht-net-spark: string,
+    ht-dk-bar: string,
+}
+
+// ==================== HTOP-STYLE LITE COMPONENTS ====================
+// Zero Path, zero linear-gradient, zero border-radius: pure solid-color + monospace text.
+component TermBox inherits Rectangle {
+    background: #111318;
+    border-width: 1px;
+    border-color: #ffffff1c;
+    border-radius: 0px;
+    clip: true;
+}
+
+component TermHeaderLine inherits HorizontalLayout {
+    in property <string> title;
+    in property <color> title-color: #38e8ff;
+    in property <string> right-text: "";
+    in property <color> right-color: #94a3b8;
+    height: 15px;
+    spacing: 6px;
+    Text {
+        text: "[ " + root.title + " ]";
+        font-family: "Noto Sans Mono";
+        font-size: 11px;
+        font-weight: 700;
+        color: root.title-color;
+        horizontal-stretch: 1;
+        vertical-alignment: center;
+    }
+    if root.right-text != "": Text {
+        text: root.right-text;
+        font-family: "Noto Sans Mono";
+        font-size: 11px;
+        font-weight: 700;
+        color: root.right-color;
+        vertical-alignment: center;
+    }
+}
+
+component TermBarRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <color> label-color: #64748b;
+    in property <string> bar;
+    in property <color> bar-color: #34d399;
+    in property <string> val-text: "";
+    in property <color> val-color: #e2e8f0;
+    in property <length> label-w: 38px;
+    in property <length> val-w: 44px;
+    in property <length> font-sz: 12px;
+    in property <string> sub-text: "";
+
+    spacing: 4px;
+    height: 17px;
+    Text {
+        width: root.label-w;
+        text: root.label;
+        font-family: "Noto Sans Mono";
+        font-size: root.font-sz;
+        font-weight: 700;
+        color: root.label-color;
+        vertical-alignment: center;
+    }
+    Text {
+        text: "[";
+        font-family: "Noto Sans Mono";
+        font-size: root.font-sz;
+        color: #475569;
+        vertical-alignment: center;
+    }
+    Text {
+        min-width: 0px;
+        text: root.bar;
+        font-family: "Noto Sans Mono";
+        font-size: root.font-sz;
+        color: root.bar-color;
+        vertical-alignment: center;
+        overflow: clip;
+    }
+    Text {
+        text: "]";
+        font-family: "Noto Sans Mono";
+        font-size: root.font-sz;
+        color: #475569;
+        vertical-alignment: center;
+    }
+    Rectangle { horizontal-stretch: 1; background: transparent; }
+    if root.val-text != "": Text {
+        width: root.val-w;
+        text: root.val-text;
+        font-family: "Noto Sans Mono";
+        font-size: root.font-sz;
+        font-weight: 700;
+        color: root.val-color;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        overflow: clip;
+    }
+    if root.sub-text != "": Text {
+        width: 82px;
+        text: root.sub-text;
+        font-family: "Noto Sans Mono";
+        font-size: 10px;
+        color: #64748b;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        overflow: clip;
+    }
+}
+
+component TermSparkRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <color> label-color: #64748b;
+    in property <string> spark;
+    in property <color> spark-color: #38e8ff;
+    in property <length> label-w: 38px;
+    in property <length> font-sz: 12px;
+
+    spacing: 4px;
+    height: 17px;
+    Text {
+        width: root.label-w;
+        text: root.label;
+        font-family: "Noto Sans Mono";
+        font-size: root.font-sz;
+        font-weight: 700;
+        color: root.label-color;
+        vertical-alignment: center;
+    }
+    Text {
+        text: "[";
+        font-family: "Noto Sans Mono";
+        font-size: root.font-sz;
+        color: #475569;
+        vertical-alignment: center;
+    }
+    Text {
+        min-width: 0px;
+        text: root.spark;
+        font-family: "Noto Sans Mono";
+        font-size: root.font-sz;
+        color: root.spark-color;
+        vertical-alignment: center;
+        overflow: clip;
+    }
+    Text {
+        text: "]";
+        font-family: "Noto Sans Mono";
+        font-size: root.font-sz;
+        color: #475569;
+        vertical-alignment: center;
+    }
+    Rectangle { horizontal-stretch: 1; background: transparent; }
+}
+
+component TermDockerRow inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> status;
+    in property <color> dot-color;
+    height: 16px;
+    spacing: 6px;
+    Text {
+        width: 10px;
+        text: root.status == "Exited" || root.status == "Created" || root.status == "Dead" ? "○" : "●";
+        font-family: "Noto Sans Mono";
+        font-size: 11px;
+        color: root.dot-color;
+        vertical-alignment: center;
+    }
+    Text {
+        min-width: 0px;
+        text: root.name;
+        font-family: "Noto Sans Mono";
+        font-size: 11px;
+        font-weight: 700;
+        color: #e2e8f0;
+        horizontal-stretch: 1;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        text: root.status;
+        font-family: "Noto Sans Mono";
+        font-size: 11px;
+        font-weight: 700;
+        color: root.dot-color;
+        vertical-alignment: center;
+    }
+}
+
+component TermMemDiskBox inherits TermBox {
+    in property <DashboardData> d;
+    in property <length> pad: 12px;
+    in property <length> row-gap: 6px;
+
+    VerticalLayout {
+        padding: root.pad;
+        spacing: root.row-gap;
+        alignment: start;
+        TermHeaderLine { title: "MEM & DISK"; title-color: #34d399; }
+        TermBarRow { label: "RAM"; label-color: #5eead4; bar: root.d.ht-ram-bar; bar-color: #34d399; val-text: root.d.ram-text; sub-text: root.d.ht-ram-sub; label-w: 32px; val-w: 34px; font-sz: 11px; }
+        if root.d.ht-swp-show: TermBarRow { label: "SWP"; label-color: #fbbf24; bar: root.d.ht-swp-bar; bar-color: #f59e0b; val-text: root.d.ht-swp-pct; sub-text: root.d.ht-swp-sub; label-w: 32px; val-w: 34px; font-sz: 11px; }
+        TermBarRow { label: "DSK"; label-color: #a5b4fc; bar: root.d.ht-dsk-bar; bar-color: #818cf8; val-text: root.d.disk-text; sub-text: root.d.disk-sub; label-w: 32px; val-w: 34px; font-sz: 11px; }
+    }
+}
+
+component TermCpuBox inherits TermBox {
+    in property <DashboardData> d;
+    in property <length> pad: 12px;
+    in property <length> row-gap: 6px;
+
+    VerticalLayout {
+        padding: root.pad;
+        spacing: root.row-gap;
+        alignment: start;
+        TermHeaderLine {
+            title: "CPU";
+            title-color: root.d.cpu-hot >= 2 ? #f87171 : (root.d.cpu-hot == 1 ? #fbbf24 : #38e8ff);
+            right-text: root.d.cpu-sub + "  " + root.d.cpu-text;
+            right-color: root.d.cpu-hot >= 2 ? #fca5a5 : #f4f7fb;
+        }
+        TermBarRow {
+            label: "TOT"; label-color: #38e8ff;
+            bar: root.d.ht-cpu-bar; bar-color: root.d.cpu-hot >= 2 ? #f87171 : (root.d.cpu-hot == 1 ? #fbbf24 : #38e8ff);
+            val-text: root.d.cpu-text; val-w: 38px; label-w: 36px; font-sz: 11px;
+        }
+        TermBarRow { label: "L0-3"; label-color: #64748b; bar: root.d.ht-c0-bar; bar-color: #38e8ff; val-text: root.d.c0-text; val-w: 38px; label-w: 36px; font-sz: 11px; }
+        TermBarRow { label: "B4-6"; label-color: #64748b; bar: root.d.ht-c1-bar; bar-color: #34d399; val-text: root.d.c1-text; val-w: 38px; label-w: 36px; font-sz: 11px; }
+        TermBarRow { label: "P7";   label-color: #64748b; bar: root.d.ht-c2-bar; bar-color: #818cf8; val-text: root.d.c2-text; val-w: 38px; label-w: 36px; font-sz: 11px; }
+        TermSparkRow { label: "HIST"; label-color: #475569; spark: root.d.ht-cpu-spark; spark-color: root.d.cpu-hot >= 2 ? #f87171 : (root.d.cpu-hot == 1 ? #fbbf24 : #38e8ff); label-w: 36px; font-sz: 11px; }
+    }
+}
+
+component TermThermalBox inherits TermBox {
+    in property <DashboardData> d;
+    in property <length> pad: 12px;
+    in property <length> row-gap: 6px;
+
+    VerticalLayout {
+        padding: root.pad;
+        spacing: root.row-gap;
+        alignment: start;
+        TermHeaderLine { title: "THERMAL"; title-color: #fbbf24; right-text: root.d.bat-v-text; right-color: #94a3b8; }
+        TermBarRow { label: "CPU"; label-color: #64748b; bar: root.d.ht-t-cpu-bar;  bar-color: root.d.t-cpu-color;  val-text: root.d.t-cpu-val;  val-color: root.d.t-cpu-color;  val-w: 34px; label-w: 32px; font-sz: 11px; }
+        TermBarRow { label: "GPU"; label-color: #64748b; bar: root.d.ht-t-gpu-bar;  bar-color: root.d.t-gpu-color;  val-text: root.d.t-gpu-val;  val-color: root.d.t-gpu-color;  val-w: 34px; label-w: 32px; font-sz: 11px; }
+        TermBarRow { label: "WIF"; label-color: #64748b; bar: root.d.ht-t-wlan-bar; bar-color: root.d.t-wlan-color; val-text: root.d.t-wlan-val; val-color: root.d.t-wlan-color; val-w: 34px; label-w: 32px; font-sz: 11px; }
+        TermBarRow { label: "PMC"; label-color: #64748b; bar: root.d.ht-t-pmic-bar; bar-color: root.d.t-pmic-color; val-text: root.d.t-pmic-val; val-color: root.d.t-pmic-color; val-w: 34px; label-w: 32px; font-sz: 11px; }
+        TermBarRow { label: "BAT"; label-color: #64748b; bar: root.d.ht-t-bat-bar;  bar-color: root.d.t-bat-color;  val-text: root.d.t-bat-val;  val-color: root.d.t-bat-color;  val-w: 34px; label-w: 32px; font-sz: 11px; }
+    }
+}
+
+component TermNetBox inherits TermBox {
+    in property <DashboardData> d;
+    in property <length> pad: 12px;
+    in property <length> row-gap: 4px;
+
+    VerticalLayout {
+        padding: root.pad;
+        spacing: root.row-gap;
+        alignment: start;
+        TermHeaderLine {
+            title: "NETWORK";
+            title-color: root.d.wifi-up ? #38e8ff : #64748b;
+            right-text: root.d.usb-up ? "USB" : root.d.wifi-sig;
+            right-color: root.d.usb-up ? #38e8ff : #64748b;
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            Text { width: 32px; text: "LAN"; font-family: "Noto Sans Mono"; font-size: 11px; font-weight: 700; color: #64748b; }
+            Text { min-width: 0px; text: root.d.wifi-ip; font-family: "Noto Sans Mono"; font-size: 11px; font-weight: 700; color: #f4f7fb; horizontal-stretch: 1; overflow: elide; }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            Text { width: 32px; text: "WAN"; font-family: "Noto Sans Mono"; font-size: 11px; font-weight: 700; color: #38bdf8; }
+            Text { min-width: 0px; text: root.d.wan-ip != "" ? root.d.wan-ip : "--"; font-family: "Noto Sans Mono"; font-size: 11px; color: #94a3b8; horizontal-stretch: 1; overflow: elide; }
+        }
+        if root.d.vpn-ip != "": HorizontalLayout {
+            spacing: 6px;
+            Text { width: 32px; text: root.d.vpn-tag; font-family: "Noto Sans Mono"; font-size: 11px; font-weight: 700; color: #a78bfa; }
+            Text { min-width: 0px; text: root.d.vpn-ip; font-family: "Noto Sans Mono"; font-size: 11px; font-weight: 700; color: #c4b5fd; horizontal-stretch: 1; overflow: elide; }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: "↓ " + root.d.rx-text; font-family: "Noto Sans Mono"; font-size: 11px; font-weight: 700; color: #38e8ff; horizontal-stretch: 1; }
+            Text { text: "↑ " + root.d.tx-text; font-family: "Noto Sans Mono"; font-size: 11px; font-weight: 700; color: #818cf8; horizontal-alignment: right; }
+        }
+        TermSparkRow { label: "RX"; label-color: #475569; spark: root.d.ht-net-spark; spark-color: #38bdf8; label-w: 24px; font-sz: 11px; }
+    }
+}
+
+component TermDockerBox inherits TermBox {
+    in property <DashboardData> d;
+    in property <length> pad: 12px;
+    in property <length> row-gap: 4px;
+
+    VerticalLayout {
+        padding: root.pad;
+        spacing: root.row-gap;
+        alignment: start;
+        TermHeaderLine {
+            title: "DOCKER";
+            title-color: root.d.dk-up ? #38bdf8 : #f87171;
+            right-text: root.d.dk-count;
+            right-color: root.d.dk-up ? #f4f7fb : #f87171;
+        }
+        if !root.d.dk-up: Text {
+            text: "○ docker.sock unavailable";
+            font-family: "Noto Sans Mono"; font-size: 11px; color: #f87171;
+        }
+        if root.d.dk-up: TermBarRow {
+            label: "RUN"; label-color: #64748b;
+            bar: root.d.ht-dk-bar; bar-color: #38bdf8;
+            val-text: root.d.dk-count; sub-text: root.d.dk-meta;
+            label-w: 32px; val-w: 38px; font-sz: 11px;
+        }
+        if root.d.dk-up && root.d.dk-total == 0: Text {
+            text: "○ No containers · Docker CE ready";
+            font-family: "Noto Sans Mono"; font-size: 11px; color: #64748b;
+        }
+        if root.d.dk-up && root.d.dk-total > 0: VerticalLayout {
+            spacing: 3px;
+            if root.d.dk0-name != "": TermDockerRow { name: root.d.dk0-name; status: root.d.dk0-status; dot-color: root.d.dk0-color; }
+            if root.d.dk1-name != "": TermDockerRow { name: root.d.dk1-name; status: root.d.dk1-status; dot-color: root.d.dk1-color; }
+            if root.d.dk2-name != "": TermDockerRow { name: root.d.dk2-name; status: root.d.dk2-status; dot-color: root.d.dk2-color; }
+            if root.d.dk-more == "" && root.d.dk3-name != "": TermDockerRow { name: root.d.dk3-name; status: root.d.dk3-status; dot-color: root.d.dk3-color; }
+            if root.d.dk-more != "": Text {
+                text: "  " + root.d.dk-more;
+                font-family: "Noto Sans Mono"; font-size: 10px; color: #64748b;
+            }
+        }
+    }
+}
+
+component TermHeaderBar inherits TermBox {
+    in property <DashboardData> d;
+    in property <bool> compact: false;
+    in property <bool> has-battery: true;
+    callback open-settings();
+    callback user-touched();
+
+    background: #14171d;
+    height: root.compact ? 44px : 62px;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+
+        if !root.compact: VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: root.d.time-text;
+                font-family: "Noto Mono";
+                font-size: 26px;
+                font-weight: 700;
+                color: #f4f7fb;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                Text {
+                    text: root.d.date-short + " · " + root.d.uptime-text;
+                    font-family: "Noto Sans Mono";
+                    font-size: 10px;
+                    color: #64748b;
+                    vertical-alignment: center;
+                }
+                if root.d.failed-count > 0: Text {
+                    text: "[!" + root.d.failed-count + " FAIL]";
+                    font-family: "Noto Sans Mono";
+                    font-size: 10px;
+                    font-weight: 700;
+                    color: #f87171;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        if root.compact: HorizontalLayout {
+            horizontal-stretch: 1;
+            spacing: 10px;
+            Text {
+                text: root.d.time-text;
+                font-family: "Noto Mono";
+                font-size: 24px;
+                font-weight: 700;
+                color: #f4f7fb;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.d.date-short + " · " + root.d.uptime-text;
+                font-family: "Noto Sans Mono";
+                font-size: 11px;
+                color: #64748b;
+                vertical-alignment: center;
+            }
+            if root.d.failed-count > 0: Text {
+                text: "[!" + root.d.failed-count + " FAIL]";
+                font-family: "Noto Sans Mono";
+                font-size: 11px;
+                font-weight: 700;
+                color: #f87171;
+                vertical-alignment: center;
+            }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+        }
+
+        if root.has-battery: Text {
+            text: root.d.pwr-label + " " + root.d.pwr-watts;
+            font-family: "Noto Sans Mono";
+            font-size: 11px;
+            font-weight: 700;
+            color: root.d.pwr-color;
+            vertical-alignment: center;
+        }
+        if root.has-battery: Text {
+            text: "[" + root.d.bat-pct + "%]";
+            font-family: "Noto Sans Mono";
+            font-size: 12px;
+            font-weight: 700;
+            color: root.d.bat-pct < 30 ? #f87171 : (root.d.pwr-mode > 0 ? #34d399 : #e2e8f0);
+            vertical-alignment: center;
+        }
+        Rectangle {
+            width: 50px;
+            height: 30px;
+            y: (parent.height - self.height) / 2;
+            background: cfg-ta.pressed ? #1e3a5f : #101826;
+            border-width: 1px;
+            border-color: cfg-ta.pressed ? #38e8ff : #2c3d59;
+            cfg-ta := TouchArea {
+                clicked => {
+                    root.user-touched();
+                    root.open-settings();
+                }
+            }
+            Text {
+                text: "[CFG]";
+                font-family: "Noto Sans Mono";
+                font-size: 11px;
+                font-weight: 700;
+                color: #38e8ff;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+component HtopLiteView inherits Rectangle {
+    in property <bool> is-landscape: false;
+    in property <bool> has-battery: true;
+    in property <bool> has-docker: true;
+    in property <string> footer-text: "LITE MODE · HTOP TUI · 3s";
+    in property <length> pad-top: 16px;
+    in property <length> pad-bottom: 20px;
+    in property <length> pad-left: 16px;
+    in property <length> pad-right: 16px;
+    in property <DashboardData> d;
+    callback open-settings();
+    callback user-touched();
+
+    background: #000000;
+
+    if !root.is-landscape: VerticalLayout {
+        padding-top: root.pad-top;
+        padding-bottom: root.pad-bottom;
+        padding-left: root.pad-left;
+        padding-right: root.pad-right;
+        spacing: 10px;
+        alignment: start;
+
+        TermHeaderBar {
+            d: root.d;
+            compact: false;
+            has-battery: root.has-battery;
+            user-touched => { root.user-touched(); }
+            open-settings => { root.open-settings(); }
+        }
+        TermCpuBox { d: root.d; pad: 12px; row-gap: 7px; }
+        TermMemDiskBox { d: root.d; pad: 12px; row-gap: 7px; }
+        TermThermalBox { d: root.d; pad: 12px; row-gap: 7px; }
+        TermNetBox { d: root.d; pad: 12px; row-gap: 5px; }
+        if root.has-docker: TermDockerBox { d: root.d; pad: 12px; row-gap: 5px; }
+        Text {
+            text: root.footer-text;
+            font-family: "Noto Sans Mono";
+            font-size: 10px;
+            color: #334155;
+            horizontal-alignment: center;
+        }
+    }
+
+    if root.is-landscape: VerticalLayout {
+        padding-top: root.pad-top;
+        padding-bottom: root.pad-bottom;
+        padding-left: root.pad-left;
+        padding-right: root.pad-right;
+        spacing: 8px;
+        alignment: start;
+
+        TermHeaderBar {
+            d: root.d;
+            compact: true;
+            has-battery: root.has-battery;
+            user-touched => { root.user-touched(); }
+            open-settings => { root.open-settings(); }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                width: (parent.width - 10px) / 2;
+                spacing: 8px;
+                alignment: start;
+                TermCpuBox { d: root.d; pad: 10px; row-gap: 5px; }
+                TermThermalBox { d: root.d; pad: 10px; row-gap: 5px; }
+                Text {
+                    text: root.footer-text;
+                    font-family: "Noto Sans Mono";
+                    font-size: 9px;
+                    color: #334155;
+                    horizontal-alignment: left;
+                }
+            }
+
+            VerticalLayout {
+                width: (parent.width - 10px) / 2;
+                spacing: 8px;
+                alignment: start;
+                TermMemDiskBox { d: root.d; pad: 10px; row-gap: 4px; }
+                TermNetBox { d: root.d; pad: 10px; row-gap: 3px; }
+                if root.has-docker: TermDockerBox { d: root.d; pad: 10px; row-gap: 3px; }
+            }
+        }
+    }
+}
+
+component ScreensaverView inherits Rectangle {
+    in property <bool> compact: false;
+    in property <bool> night-red: false;
+    in property <int> night-color: 0;
+    in property <float> x-frac: 0.0;
+    in property <float> y-frac: 0.0;
+    in property <string> time-text: "--:--";
+    in property <string> hour-text: "--";
+    in property <string> min-text: "--";
+    in property <string> date-text: "";
+    in property <string> sub-text: "";
+    callback wake-dashboard();
+
+    property <color> main-col: root.night-red ? (root.night-color == 2 ? #9e4410 : (root.night-color == 1 ? #9c2e10 : #8f1818)) : #e2e8f0;
+    property <color> date-col: root.night-red ? (root.night-color == 2 ? #632c0c : (root.night-color == 1 ? #611e0c : #5c1212)) : #7c8ea6;
+    property <color> sub-col:  root.night-red ? (root.night-color == 2 ? #452009 : (root.night-color == 1 ? #451609 : #420e0e)) : #526278;
+
+    background: #000000;
+
+    // Full-screen tap-to-return (uses clicked / release to prevent ghost click on dashboard underneath)
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { root.wake-dashboard(); }
+    }
+
+    // Landscape: iPhone StandBy-style horizontal clock (centered with gentle 5-min drift, clears left 64dp)
+    if root.compact: Rectangle {
+        width: 780px;
+        height: 356px;
+        background: transparent;
+        x: 84px + (parent.width - 108px - self.width) / 2 + root.x-frac * 36px;
+        y: (parent.height - self.height) / 2 + root.y-frac * 26px;
+
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            alignment: center;
+            spacing: 6px;
+
+            Text {
+                text: root.time-text;
+                font-family: "Lato";
+                font-size: 248px;
+                font-weight: 900;
+                letter-spacing: -4px;
+                color: root.main-col;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: root.date-text + (root.sub-text != "" ? ("   ·   " + root.sub-text) : "");
+                font-family: "Lato";
+                font-size: 24px;
+                font-weight: 600;
+                letter-spacing: 1.2px;
+                color: root.date-col;
+                horizontal-alignment: center;
+            }
+        }
+    }
+
+    // Portrait: Apple Watch-style stacked HH / MM clock (centered with gentle 5-min drift, clears top 64dp)
+    if !root.compact: Rectangle {
+        width: 420px;
+        height: 560px;
+        background: transparent;
+        x: (parent.width - self.width) / 2 + root.x-frac * 18px;
+        y: 84px + (parent.height - 132px - self.height) / 2 + root.y-frac * 48px;
+
+        Text {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 244px;
+            text: root.hour-text;
+            font-family: "Lato";
+            font-size: 248px;
+            font-weight: 900;
+            letter-spacing: -6px;
+            color: root.main-col;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        Text {
+            x: 0px;
+            y: 222px;
+            width: 100%;
+            height: 244px;
+            text: root.min-text;
+            font-family: "Lato";
+            font-size: 248px;
+            font-weight: 900;
+            letter-spacing: -6px;
+            color: root.main-col;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            x: 0px;
+            y: 484px;
+            width: 100%;
+            spacing: 6px;
+            alignment: start;
+
+            Text {
+                text: root.date-text;
+                font-family: "Lato";
+                font-size: 24px;
+                font-weight: 600;
+                letter-spacing: 1.0px;
+                color: root.date-col;
+                horizontal-alignment: center;
+            }
+            if root.sub-text != "": Text {
+                text: root.sub-text;
+                font-family: "Lato";
+                font-size: 18px;
+                font-weight: 600;
+                letter-spacing: 0.8px;
+                color: root.sub-col;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}
+
+export component DashboardWindow inherits Window {
+    title: root.device-name + " Dashboard";
+    background: #000000;
+    no-frame: true;
+
+    in property <string> device-name: "NodePane";
+    in property <bool> has-battery: true;
+    in property <bool> has-backlight: true;
+    in property <bool> has-wifi: true;
+    in property <bool> has-docker: true;
+    in property <bool> has-power-actions: true;
+    in property <string> lite-footer-text: "LITE MODE · HTOP TUI · 3s";
+    in property <int> safe-top: 0;
+    in property <int> safe-bottom: 0;
+    in property <int> safe-left: 0;
+    in property <int> safe-right: 0;
+    in-out property <bool> margins-open: false;
+
+    in property <bool> is-landscape: false;
+    in property <bool> is-lite-mode: false;
+    in property <bool> kms-rotated: false;
+    in property <bool> settings-open: false;
+    in property <bool> screensaver-active: false;
+    in property <bool> ss-night-red: false;
+    in property <int> night-mode: 1;
+    in property <int> night-start: 0;
+    in property <int> night-end: 6;
+    in property <int> night-color: 0;
+    in property <int> power-confirm-action: 0;
+    in property <float> ss-x-frac: 0.0;
+    in property <float> ss-y-frac: 0.0;
+    in property <string> ss-time: "--:--";
+    in property <string> ss-hour: "--";
+    in property <string> ss-min: "--";
+    in property <string> ss-date: "";
+    in property <string> ss-sub: "";
+    in property <float> content-opacity: 1.0;
+    in property <int> timeout-secs: 60;
+    in-out property <int> brightness: 31;
+    in property <length> shift-x: 0px;
+    in property <length> shift-y: 0px;
+    in property <DashboardData> d;
+
+    callback set-orientation(bool);
+    callback set-timeout(int);
+    callback set-brightness(int);
+    callback set-lite-mode(bool);
+    in property <bool> wifi-open: false;
+    in property <bool> wifi-scanning: false;
+    in property <string> wifi-status: "";
+    in property <color> wifi-status-color: #38bdf8;
+    in property <[WifiItem]> wifi-items: [];
+    in property <bool> kb-open: false;
+    in property <string> kb-ssid: "";
+    in property <string> pw-text: "";
+    in property <string> pw-masked: "";
+    in property <bool> pw-visible: false;
+
+    callback set-settings-open(bool);
+    callback open-wifi();
+    callback close-wifi();
+    callback wifi-scan();
+    callback wifi-select(string, bool, bool, bool);
+    callback kb-key(string);
+    callback kb-backspace();
+    callback kb-toggle-show();
+    callback kb-cancel();
+    callback kb-submit();
+    callback user-touched();
+    callback exit-screensaver();
+    callback set-night-mode(int);
+    callback step-night-start(int);
+    callback step-night-end(int);
+    callback set-night-color(int);
+    callback request-power-action(int);
+    callback cancel-power-action();
+    callback confirm-power-action();
+    callback step-margin(int, int);
+    callback reset-margins();
+
+    property <length> eff-p-top:   max(16px, root.safe-top * 1px);
+    property <length> eff-p-bot:   max(20px, root.safe-bottom * 1px);
+    property <length> eff-p-left:  max(16px, root.safe-left * 1px);
+    property <length> eff-p-right: max(16px, root.safe-right * 1px);
+
+    property <length> eff-l-left:  max(16px, root.safe-top * 1px);
+    property <length> eff-l-right: max(20px, root.safe-bottom * 1px);
+    property <length> eff-l-top:   max(14px, root.safe-right * 1px);
+    property <length> eff-l-bot:   max(20px, root.safe-left * 1px);
+
+    property <color> dyn-cpu-top: root.d.cpu-hot == 2 ? #fb7185d0 : (root.d.cpu-hot == 1 ? #fbbf24d0 : #4fe8ffd4);
+    property <color> dyn-cpu-mid: root.d.cpu-hot == 2 ? #f43f5e48 : (root.d.cpu-hot == 1 ? #f59e0b42 : #38bdf838);
+    property <color> dyn-cpu-bot: root.d.cpu-hot == 2 ? #f43f5e0c : (root.d.cpu-hot == 1 ? #f59e0b0c : #38bdf80e);
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down || event.kind == PointerEventKind.move) {
+                root.user-touched();
+            }
+        }
+    }
+
+    Rectangle {
+        x: root.shift-x;
+        y: root.shift-y;
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+
+        // ==================== PORTRAIT ====================
+        if !root.is-landscape: Rectangle {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+
+            if !root.screensaver-active && root.is-lite-mode: HtopLiteView {
+                width: 100%;
+                height: 100%;
+                is-landscape: false;
+                has-battery: root.has-battery;
+                has-docker: root.has-docker;
+                footer-text: root.lite-footer-text;
+                pad-top: root.eff-p-top;
+                pad-bottom: root.eff-p-bot;
+                pad-left: root.eff-p-left;
+                pad-right: root.eff-p-right;
+                d: root.d;
+                user-touched => { root.user-touched(); }
+                open-settings => { root.set-settings-open(true); }
+            }
+
+            if !root.screensaver-active && !root.is-lite-mode: VerticalLayout {
+                padding-top: root.eff-p-top;
+                padding-bottom: root.eff-p-bot;
+                padding-left: root.eff-p-left;
+                padding-right: root.eff-p-right;
+                spacing: 10px;
+                alignment: start;
+
+                // Header (below 64dp top safe area clearing DSC band + camera)
+                HorizontalLayout {
+                    height: 64px;
+                    spacing: 10px;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 1px;
+                        Text {
+                            text: root.d.time-text;
+                            font-family: "Noto Mono";
+                            font-size: 44px;
+                            font-weight: 700;
+                            color: #f4f7fb;
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Text {
+                                text: root.d.date-short + "  ·  " + root.d.uptime-text;
+                                font-family: "Noto Mono";
+                                font-size: 11px;
+                                color: #6b7689;
+                                vertical-alignment: center;
+                            }
+                            if root.d.failed-count > 0: FailedBadge {
+                                count: root.d.failed-count;
+                            }
+                        }
+                    }
+
+                    if root.has-battery: PowerReadout {
+                        y: (parent.height - self.height) / 2;
+                        mode-label: root.d.pwr-label;
+                        watts-text: root.d.pwr-watts;
+                        accent: root.d.pwr-color;
+                    }
+
+                    if root.has-battery: BatteryBadge {
+                        y: (parent.height - self.height) / 2;
+                        pct: root.d.bat-pct;
+                        ratio: root.d.bat-ratio;
+                        pwr-mode: root.d.pwr-mode;
+                    }
+
+                    GearButton {
+                        y: (parent.height - self.height) / 2;
+                        btn-size: 46px;
+                        active: root.settings-open;
+                        animate-ui: !root.is-lite-mode;
+                        clicked => {
+                            root.user-touched();
+                            root.set-settings-open(true);
+                        }
+                    }
+
+                }
+
+                // Unified CPU hero card
+                CpuHeroCard {
+                    height: 208px;
+                    cpu-text: root.d.cpu-text;
+                    cpu-sub: root.d.cpu-sub;
+                    cpu-wave: root.d.cpu-wave;
+                    top-col: root.dyn-cpu-top;
+                    mid-col: root.dyn-cpu-mid;
+                    bot-col: root.dyn-cpu-bot;
+                    c0-ratio: root.d.c0-ratio; c0-text: root.d.c0-text;
+                    c1-ratio: root.d.c1-ratio; c1-text: root.d.c1-text;
+                    c2-ratio: root.d.c2-ratio; c2-text: root.d.c2-text;
+                    val-size: 40px;
+                    right-w: 102px;
+                    bar-w: 18px;
+                }
+
+                // Square Grid Row 1: RAM (wave) | DISK (flat level, 60s poll)
+                HorizontalLayout {
+                    spacing: 12px;
+                    height: 204px;
+
+                    LiquidCard {
+                        width: (parent.width - 12px) / 2;
+                        label: "RAM"; value-text: root.d.ram-text; sub-text: root.d.ram-sub;
+                        wave-path: root.d.ram-wave;
+                        top-col: #4feac8cc; mid-col: #10b9813d; bot-col: #10b9810e;
+                        label-color: #5eead4;
+                    }
+                    FlatLevelCard {
+                        width: (parent.width - 12px) / 2;
+                        label: "DISK"; value-text: root.d.disk-text; sub-text: root.d.disk-sub;
+                        ratio: root.d.disk-ratio;
+                    }
+                }
+
+                // Square Grid Row 2: TEMP (square) | NETWORK (square)
+                HorizontalLayout {
+                    spacing: 12px;
+                    height: 204px;
+
+                    TempCard {
+                        width: (parent.width - 12px) / 2;
+                        bat-v-text: root.d.bat-v-text;
+                        t-cpu-val: root.d.t-cpu-val;   t-cpu-ratio: root.d.t-cpu-ratio;   t-cpu-color: root.d.t-cpu-color;
+                        t-gpu-val: root.d.t-gpu-val;   t-gpu-ratio: root.d.t-gpu-ratio;   t-gpu-color: root.d.t-gpu-color;
+                        t-wlan-val: root.d.t-wlan-val; t-wlan-ratio: root.d.t-wlan-ratio; t-wlan-color: root.d.t-wlan-color;
+                        t-pmic-val: root.d.t-pmic-val; t-pmic-ratio: root.d.t-pmic-ratio; t-pmic-color: root.d.t-pmic-color;
+                        t-bat-val: root.d.t-bat-val;   t-bat-ratio: root.d.t-bat-ratio;   t-bat-color: root.d.t-bat-color;
+                    }
+                    NetworkSquareCard {
+                        width: (parent.width - 12px) / 2;
+                        wifi-up: root.d.wifi-up;
+                        wifi-ip: root.d.wifi-ip;
+                        wan-ip: root.d.wan-ip;
+                        vpn-tag: root.d.vpn-tag;
+                        vpn-ip: root.d.vpn-ip;
+                        wifi-sig: root.d.wifi-sig;
+                        rx-text: root.d.rx-text;
+                        tx-text: root.d.tx-text;
+                        net-wave: root.d.net-wave;
+                        usb-up: root.d.usb-up;
+                    }
+                }
+
+                // Row 3: Docker status card (full width)
+                if root.has-docker: DockerCard {
+                    height: 168px;
+                    dk-up: root.d.dk-up;
+                    dk-total: root.d.dk-total;
+                    dk-ratio: root.d.dk-ratio;
+                    dk-count: root.d.dk-count;
+                    dk-sub: root.d.dk-sub;
+                    dk-meta: root.d.dk-meta;
+                    dk-more: root.d.dk-more;
+                    dk0-name: root.d.dk0-name; dk0-status: root.d.dk0-status; dk0-color: root.d.dk0-color;
+                    dk1-name: root.d.dk1-name; dk1-status: root.d.dk1-status; dk1-color: root.d.dk1-color;
+                    dk2-name: root.d.dk2-name; dk2-status: root.d.dk2-status; dk2-color: root.d.dk2-color;
+                    dk3-name: root.d.dk3-name; dk3-status: root.d.dk3-status; dk3-color: root.d.dk3-color;
+                }
+            }
+
+            if !root.screensaver-active: SettingsSheet {
+                open: root.settings-open;
+                is-landscape: root.is-landscape;
+                is-lite-mode: root.is-lite-mode;
+                timeout-secs: root.timeout-secs;
+                brightness <=> root.brightness;
+                compact: false;
+                wifi-ssid: root.d.wifi-ssid;
+                has-backlight: root.has-backlight;
+                has-wifi: root.has-wifi;
+                has-power-actions: root.has-power-actions;
+                safe-top: root.safe-top;
+                safe-bottom: root.safe-bottom;
+                safe-left: root.safe-left;
+                safe-right: root.safe-right;
+                pad-top: root.eff-p-top;
+                pad-left: root.eff-p-left;
+                pad-right: root.eff-p-right;
+                night-mode: root.night-mode;
+                night-start: root.night-start;
+                night-end: root.night-end;
+                night-color: root.night-color;
+                close => { root.set-settings-open(false); }
+                touch-ping => { root.user-touched(); }
+                set-orientation(l) => { root.set-orientation(l); }
+                set-timeout(s) => { root.set-timeout(s); }
+                set-brightness(v) => { root.set-brightness(v); }
+                set-lite-mode(m) => { root.set-lite-mode(m); }
+                open-wifi => { root.open-wifi(); }
+                open-margins => {
+                    root.set-settings-open(false);
+                    root.margins-open = true;
+                }
+                set-night-mode(m) => { root.set-night-mode(m); }
+                step-night-start(d) => { root.step-night-start(d); }
+                step-night-end(d) => { root.step-night-end(d); }
+                set-night-color(c) => { root.set-night-color(c); }
+                request-power-action(a) => { root.request-power-action(a); }
+            }
+
+            if !root.screensaver-active && root.wifi-open: WifiModal {
+                compact: false;
+                pad-top: root.eff-p-top;
+                pad-left: root.eff-p-left;
+                pad-right: root.eff-p-right;
+                scanning: root.wifi-scanning;
+                status-text: root.wifi-status;
+                status-color: root.wifi-status-color;
+                items: root.wifi-items;
+                kb-open: root.kb-open;
+                kb-ssid: root.kb-ssid;
+                pw-text: root.pw-text;
+                pw-masked: root.pw-masked;
+                pw-visible: root.pw-visible;
+                touch-ping => { root.user-touched(); }
+                close => { root.close-wifi(); }
+                scan => { root.wifi-scan(); }
+                select-network(ssid, sec, sav, conn) => { root.wifi-select(ssid, sec, sav, conn); }
+                kb-key(ch) => { root.kb-key(ch); }
+                kb-backspace => { root.kb-backspace(); }
+                kb-toggle-show => { root.kb-toggle-show(); }
+                kb-cancel => { root.kb-cancel(); }
+                kb-submit => { root.kb-submit(); }
+            }
+
+            if !root.screensaver-active && root.power-confirm-action != 0: PowerConfirmModal {
+                compact: false;
+                device-name: root.device-name;
+                pad-left: root.eff-p-left;
+                pad-right: root.eff-p-right;
+                action: root.power-confirm-action;
+                touch-ping => { root.user-touched(); }
+                cancel => { root.cancel-power-action(); }
+                confirm => { root.confirm-power-action(); }
+            }
+
+            if !root.screensaver-active && root.margins-open: MarginsModal {
+                compact: false;
+                safe-top: root.safe-top;
+                safe-bottom: root.safe-bottom;
+                safe-left: root.safe-left;
+                safe-right: root.safe-right;
+                touch-ping => { root.user-touched(); }
+                step-margin(e, d) => { root.step-margin(e, d); }
+                reset-margins => { root.reset-margins(); }
+                close => { root.margins-open = false; }
+            }
+
+            if root.screensaver-active: ScreensaverView {
+                width: 100%;
+                height: 100%;
+                compact: false;
+                night-red: root.ss-night-red;
+                night-color: root.night-color;
+                x-frac: root.ss-x-frac;
+                y-frac: root.ss-y-frac;
+                time-text: root.ss-time;
+                hour-text: root.ss-hour;
+                min-text: root.ss-min;
+                date-text: root.ss-date;
+                sub-text: root.has-battery ? root.ss-sub : "";
+                wake-dashboard => { root.exit-screensaver(); }
+            }
+        }
+
+        // ==================== LANDSCAPE ====================
+        if root.is-landscape: Rectangle {
+            width: root.kms-rotated ? root.width : root.height;
+            height: root.kms-rotated ? root.height : root.width;
+            x: root.kms-rotated ? 0px : (root.width - self.width) / 2;
+            y: root.kms-rotated ? 0px : (root.height - self.height) / 2;
+            transform-rotation: root.kms-rotated ? 0deg : 90deg;
+            background: transparent;
+
+            if !root.screensaver-active && root.is-lite-mode: HtopLiteView {
+                width: 100%;
+                height: 100%;
+                is-landscape: true;
+                has-battery: root.has-battery;
+                has-docker: root.has-docker;
+                footer-text: root.lite-footer-text;
+                pad-top: root.eff-l-top;
+                pad-bottom: root.eff-l-bot;
+                pad-left: root.eff-l-left;
+                pad-right: root.eff-l-right;
+                d: root.d;
+                user-touched => { root.user-touched(); }
+                open-settings => { root.set-settings-open(true); }
+            }
+
+            if !root.screensaver-active && !root.is-lite-mode: VerticalLayout {
+                width: 100%;
+                height: 100%;
+                padding-top: root.eff-l-top;
+                padding-bottom: root.eff-l-bot;
+                padding-left: root.eff-l-left;
+                padding-right: root.eff-l-right;
+                spacing: 10px;
+                alignment: start;
+
+                // Header (left 64dp safe area clears physical top DSC band + camera)
+                HorizontalLayout {
+                    height: 46px;
+                    spacing: 12px;
+
+                    Text {
+                        text: root.d.time-text;
+                        font-family: "Noto Mono";
+                        font-size: 36px;
+                        font-weight: 700;
+                        color: #f4f7fb;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.d.date-short + "  ·  " + root.d.uptime-text;
+                        font-family: "Noto Mono";
+                        font-size: 12px;
+                        color: #6b7689;
+                        vertical-alignment: center;
+                    }
+
+                    if root.d.failed-count > 0: FailedBadge {
+                        y: (parent.height - self.height) / 2;
+                        count: root.d.failed-count;
+                    }
+
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+
+                    if root.has-battery: PowerReadout {
+                        y: (parent.height - self.height) / 2;
+                        mode-label: root.d.pwr-label;
+                        watts-text: root.d.pwr-watts;
+                        accent: root.d.pwr-color;
+                    }
+
+                    if root.has-battery: BatteryBadge {
+                        y: (parent.height - self.height) / 2;
+                        pct: root.d.bat-pct;
+                        ratio: root.d.bat-ratio;
+                        pwr-mode: root.d.pwr-mode;
+                    }
+
+                    GearButton {
+                        y: (parent.height - self.height) / 2;
+                        btn-size: 42px;
+                        active: root.settings-open;
+                        animate-ui: !root.is-lite-mode;
+                        clicked => {
+                            root.user-touched();
+                            root.set-settings-open(true);
+                        }
+                    }
+                }
+
+                // Row 1 (Top): CPU (left 2 cols) | TEMP | NET (right 2 square cols)
+                HorizontalLayout {
+                    spacing: 12px;
+                    height: 184px;
+
+                    CpuHeroCard {
+                        width: (parent.width - 12px) / 2;
+                        cpu-text: root.d.cpu-text;
+                        cpu-sub: root.d.cpu-sub;
+                        cpu-wave: root.d.cpu-wave;
+                        top-col: root.dyn-cpu-top;
+                        mid-col: root.dyn-cpu-mid;
+                        bot-col: root.dyn-cpu-bot;
+                        c0-ratio: root.d.c0-ratio; c0-text: root.d.c0-text;
+                        c1-ratio: root.d.c1-ratio; c1-text: root.d.c1-text;
+                        c2-ratio: root.d.c2-ratio; c2-text: root.d.c2-text;
+                        val-size: 34px;
+                        right-w: 96px;
+                        bar-w: 17px;
+                    }
+
+                    TempCard {
+                        width: (parent.width - 36px) / 4;
+                        bat-v-text: root.d.bat-v-text;
+                        t-cpu-val: root.d.t-cpu-val;   t-cpu-ratio: root.d.t-cpu-ratio;   t-cpu-color: root.d.t-cpu-color;
+                        t-gpu-val: root.d.t-gpu-val;   t-gpu-ratio: root.d.t-gpu-ratio;   t-gpu-color: root.d.t-gpu-color;
+                        t-wlan-val: root.d.t-wlan-val; t-wlan-ratio: root.d.t-wlan-ratio; t-wlan-color: root.d.t-wlan-color;
+                        t-pmic-val: root.d.t-pmic-val; t-pmic-ratio: root.d.t-pmic-ratio; t-pmic-color: root.d.t-pmic-color;
+                        t-bat-val: root.d.t-bat-val;   t-bat-ratio: root.d.t-bat-ratio;   t-bat-color: root.d.t-bat-color;
+                    }
+
+                    NetworkSquareCard {
+                        width: (parent.width - 36px) / 4;
+                        wifi-up: root.d.wifi-up;
+                        wifi-ip: root.d.wifi-ip;
+                        wan-ip: root.d.wan-ip;
+                        vpn-tag: root.d.vpn-tag;
+                        vpn-ip: root.d.vpn-ip;
+                        wifi-sig: root.d.wifi-sig;
+                        rx-text: root.d.rx-text;
+                        tx-text: root.d.tx-text;
+                        net-wave: root.d.net-wave;
+                        usb-up: root.d.usb-up;
+                    }
+                }
+
+                // Row 2 (Bottom): RAM | DISK directly below CPU | Docker right half
+                HorizontalLayout {
+                    spacing: 12px;
+                    height: 184px;
+
+                    LiquidCard {
+                        width: (parent.width - 36px) / 4;
+                        label: "RAM"; value-text: root.d.ram-text; sub-text: root.d.ram-sub;
+                        wave-path: root.d.ram-wave;
+                        top-col: #4feac8cc; mid-col: #10b9813d; bot-col: #10b9810e;
+                        label-color: #5eead4; value-size: 34px;
+                    }
+                    FlatLevelCard {
+                        width: (parent.width - 36px) / 4;
+                        label: "DISK"; value-text: root.d.disk-text; sub-text: root.d.disk-sub;
+                        ratio: root.d.disk-ratio; value-size: 34px;
+                    }
+
+                    if root.has-docker: DockerCard {
+                        width: (parent.width - 12px) / 2;
+                        dk-up: root.d.dk-up;
+                        dk-total: root.d.dk-total;
+                        dk-ratio: root.d.dk-ratio;
+                        dk-count: root.d.dk-count;
+                        dk-sub: root.d.dk-sub;
+                        dk-meta: root.d.dk-meta;
+                        dk-more: root.d.dk-more;
+                        dk0-name: root.d.dk0-name; dk0-status: root.d.dk0-status; dk0-color: root.d.dk0-color;
+                        dk1-name: root.d.dk1-name; dk1-status: root.d.dk1-status; dk1-color: root.d.dk1-color;
+                        dk2-name: root.d.dk2-name; dk2-status: root.d.dk2-status; dk2-color: root.d.dk2-color;
+                        dk3-name: root.d.dk3-name; dk3-status: root.d.dk3-status; dk3-color: root.d.dk3-color;
+                    }
+                }
+            }
+
+            if !root.screensaver-active: SettingsSheet {
+                open: root.settings-open;
+                is-landscape: root.is-landscape;
+                is-lite-mode: root.is-lite-mode;
+                timeout-secs: root.timeout-secs;
+                brightness <=> root.brightness;
+                compact: true;
+                wifi-ssid: root.d.wifi-ssid;
+                has-backlight: root.has-backlight;
+                has-wifi: root.has-wifi;
+                has-power-actions: root.has-power-actions;
+                safe-top: root.safe-top;
+                safe-bottom: root.safe-bottom;
+                safe-left: root.safe-left;
+                safe-right: root.safe-right;
+                pad-top: root.eff-l-top;
+                pad-left: root.eff-l-left;
+                pad-right: root.eff-l-right;
+                night-mode: root.night-mode;
+                night-start: root.night-start;
+                night-end: root.night-end;
+                night-color: root.night-color;
+                close => { root.set-settings-open(false); }
+                touch-ping => { root.user-touched(); }
+                set-orientation(l) => { root.set-orientation(l); }
+                set-timeout(s) => { root.set-timeout(s); }
+                set-brightness(v) => { root.set-brightness(v); }
+                set-lite-mode(m) => { root.set-lite-mode(m); }
+                open-wifi => { root.open-wifi(); }
+                open-margins => {
+                    root.set-settings-open(false);
+                    root.margins-open = true;
+                }
+                set-night-mode(m) => { root.set-night-mode(m); }
+                step-night-start(d) => { root.step-night-start(d); }
+                step-night-end(d) => { root.step-night-end(d); }
+                set-night-color(c) => { root.set-night-color(c); }
+                request-power-action(a) => { root.request-power-action(a); }
+            }
+
+            if !root.screensaver-active && root.wifi-open: WifiModal {
+                compact: true;
+                pad-top: root.eff-l-top;
+                pad-left: root.eff-l-left;
+                pad-right: root.eff-l-right;
+                scanning: root.wifi-scanning;
+                status-text: root.wifi-status;
+                status-color: root.wifi-status-color;
+                items: root.wifi-items;
+                kb-open: root.kb-open;
+                kb-ssid: root.kb-ssid;
+                pw-text: root.pw-text;
+                pw-masked: root.pw-masked;
+                pw-visible: root.pw-visible;
+                touch-ping => { root.user-touched(); }
+                close => { root.close-wifi(); }
+                scan => { root.wifi-scan(); }
+                select-network(ssid, sec, sav, conn) => { root.wifi-select(ssid, sec, sav, conn); }
+                kb-key(ch) => { root.kb-key(ch); }
+                kb-backspace => { root.kb-backspace(); }
+                kb-toggle-show => { root.kb-toggle-show(); }
+                kb-cancel => { root.kb-cancel(); }
+                kb-submit => { root.kb-submit(); }
+            }
+
+            if !root.screensaver-active && root.power-confirm-action != 0: PowerConfirmModal {
+                compact: true;
+                device-name: root.device-name;
+                pad-left: root.eff-l-left;
+                pad-right: root.eff-l-right;
+                action: root.power-confirm-action;
+                touch-ping => { root.user-touched(); }
+                cancel => { root.cancel-power-action(); }
+                confirm => { root.confirm-power-action(); }
+            }
+
+            if !root.screensaver-active && root.margins-open: MarginsModal {
+                compact: true;
+                safe-top: root.safe-top;
+                safe-bottom: root.safe-bottom;
+                safe-left: root.safe-left;
+                safe-right: root.safe-right;
+                touch-ping => { root.user-touched(); }
+                step-margin(e, d) => { root.step-margin(e, d); }
+                reset-margins => { root.reset-margins(); }
+                close => { root.margins-open = false; }
+            }
+
+            if root.screensaver-active: ScreensaverView {
+                width: 100%;
+                height: 100%;
+                compact: true;
+                night-red: root.ss-night-red;
+                night-color: root.night-color;
+                x-frac: root.ss-x-frac;
+                y-frac: root.ss-y-frac;
+                time-text: root.ss-time;
+                hour-text: root.ss-hour;
+                min-text: root.ss-min;
+                date-text: root.ss-date;
+                sub-text: root.has-battery ? root.ss-sub : "";
+                wake-dashboard => { root.exit-screensaver(); }
+            }
+        }
+    }
+
+    // Zero-FBO fade-to-black curtain for smooth Portrait <-> Landscape transitions (GPU only)
+    if !root.is-lite-mode: Rectangle {
+        property <float> veil: 1.0 - root.content-opacity;
+        animate veil { duration: 170ms; easing: ease-in-out; }
+        width: 100%;
+        height: 100%;
+        visible: self.veil > 0.005;
+        background: #000000;
+        opacity: self.veil;
+    }
+}
