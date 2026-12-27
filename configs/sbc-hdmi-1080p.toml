@@ -1,0 +1,53 @@
+# Generic NodePane config for an SBC (e.g. Raspberry Pi / Orange Pi / mini-PC)
+# connected to a 1080p HDMI monitor (no battery, no panel backlight, no notch).
+
+[device]
+name = "SBC"
+state_dir = "/var/lib/nodepane"
+run_dir = "/run/nodepane"
+
+[features]
+battery = "off"
+backlight = "off"
+wifi = "auto"
+docker = "auto"
+thermal = "auto"
+power_actions = "on"
+
+[display]
+scale_factor = 1.0
+landscape_rotation = 90
+drm_card = "auto"
+backlight = "none"
+preview_width = 1920
+preview_height = 1080
+
+[display.safe_area]
+top = 0
+bottom = 0
+left = 0
+right = 0
+
+[cpu]
+policies = ["auto"]
+lite_pin_policy = "none"
+
+[power]
+battery_supply = "none"
+charger_supply = "none"
+throttle_current_ua = 1000000
+
+[thermal]
+cpu_prefixes = ["cpu", "soc", "x86_pkg", "coretemp"]
+gpu_prefixes = ["gpu", "v3d"]
+wlan_prefixes = ["wlan", "wifi", "iwlwifi"]
+pmic_prefixes = ["pmic", "acpitz"]
+
+[network]
+primary_iface = "auto"
+wifi_iface = "auto"
+secondary_iface = ""
+docker_sock = "/var/run/docker.sock"
+
+[screensaver]
+move_interval_secs = 300

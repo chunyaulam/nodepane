@@ -1,0 +1,55 @@
+# NodePane config for Samsung Galaxy S10 (SM-G9730 / beyond1qlte)
+# Preserves 100% compatibility with existing s10-powerkey-screen & saved settings.
+
+[device]
+name = "S10"
+state_dir = "/var/lib/s10-dashboard"
+run_dir = "/run/s10-screen"
+
+[features]
+# Each toggle accepts: "auto" | "on" (true) | "off" (false)
+battery = "on"
+backlight = "on"
+wifi = "on"
+docker = "auto"
+thermal = "on"
+power_actions = "on"
+
+[display]
+scale_factor = 3.0
+landscape_rotation = 90
+drm_card = "/dev/dri/card0"
+backlight = "s6e3ha9-backlight"
+preview_width = 1440
+preview_height = 3040
+
+[display.safe_area]
+# Clears front camera hole + SM8150 DSC glitch stripe (y=128..160px)
+top = 64
+bottom = 0
+left = 0
+right = 0
+
+[cpu]
+policies = ["policy0", "policy4", "policy7"]
+lite_pin_policy = "policy0"
+
+[power]
+battery_supply = "max77705-battery"
+charger_supply = "max77705-charger"
+throttle_current_ua = 1000000
+
+[thermal]
+cpu_prefixes = ["cpu"]
+gpu_prefixes = ["gpu"]
+wlan_prefixes = ["wlan"]
+pmic_prefixes = ["pm8150"]
+
+[network]
+primary_iface = "wlp1s0"
+wifi_iface = "wlp1s0"
+secondary_iface = "usb0"
+docker_sock = "/var/run/docker.sock"
+
+[screensaver]
+move_interval_secs = 300
