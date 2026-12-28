@@ -125,7 +125,7 @@ pub fn load_night_red(state_dir: &str) -> (i32, i32, i32, i32) {
     let mode = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(1).clamp(0, 2);
     let start = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(0).clamp(0, 23);
     let end = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(6).clamp(0, 23);
-    let color = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(0).clamp(0, 2);
+    let color = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(0).clamp(0, 3);
     (mode, start, end, color)
 }
 
@@ -134,7 +134,7 @@ pub fn save_night_red(state_dir: &str, mode: i32, start: i32, end: i32, color: i
     let m = mode.clamp(0, 2);
     let st = start.clamp(0, 23);
     let en = end.clamp(0, 23);
-    let col = color.clamp(0, 2);
+    let col = color.clamp(0, 3);
     let _ = fs::write(format!("{state_dir}/night_red"), format!("{m} {st} {en} {col}\n"));
 }
 

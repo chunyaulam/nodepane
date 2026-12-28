@@ -743,7 +743,7 @@ component DockerCard inherits Card {
             if root.dk-up && root.dk-total > 0: VerticalLayout {
                 width: 100%;
                 height: 100%;
-                alignment: center;
+                alignment: start;
                 spacing: 6px;
 
                 if root.dk0-name != "": DockerRow { name: root.dk0-name; status: root.dk0-status; dot-color: root.dk0-color; }
@@ -1533,19 +1533,19 @@ component NightColorPill inherits Rectangle {
         width: 100%;
         height: 100%;
         alignment: center;
-        spacing: 7px;
+        spacing: 5px;
 
         Rectangle {
-            width: 10px;
-            height: 10px;
+            width: 9px;
+            height: 9px;
             y: (parent.height - self.height) / 2;
-            border-radius: 5px;
+            border-radius: 4.5px;
             background: root.swatch;
         }
         Text {
             text: root.label;
             font-family: "Noto Sans";
-            font-size: 12px;
+            font-size: 11px;
             font-weight: 700;
             color: root.active ? #f4f7fb : #cbd5e1;
             vertical-alignment: center;
@@ -1968,8 +1968,8 @@ component SettingsSheet inherits Rectangle {
 
     property <string> margin-summary: "Margins · T" + root.safe-top + " B" + root.safe-bottom + " L" + root.safe-left + " R" + root.safe-right + "  ›";
 
-    property <string> night-color-name: root.night-color == 2 ? "Amber" : (root.night-color == 1 ? "Warm" : "Red");
-    property <color> night-accent: root.night-color == 2 ? #f59e0b : (root.night-color == 1 ? #fb923c : #f87171);
+    property <string> night-color-name: root.night-color == 3 ? "Amber" : (root.night-color == 2 ? "Cream" : (root.night-color == 1 ? "Gold" : "Starlight"));
+    property <color> night-accent: root.night-color == 3 ? #f59e0b : (root.night-color == 2 ? #facc15 : (root.night-color == 1 ? #eab308 : #d6cbb8));
     property <string> night-summary: root.night-mode == 0
         ? "Off"
         : (root.night-mode == 2
@@ -2168,30 +2168,39 @@ component SettingsSheet inherits Rectangle {
                         spacing: 6px;
                         NightColorPill {
                             horizontal-stretch: 1;
-                            label: "Red";
-                            swatch: #dc2626;
-                            active-bg: #dc26262e;
+                            label: "Starlight";
+                            swatch: #d6cbb8;
+                            active-bg: #d6cbb82b;
                             active: root.night-color == 0;
                             dimmed: root.night-mode == 0;
                             clicked => { root.touch-ping(); root.set-night-color(0); }
                         }
                         NightColorPill {
                             horizontal-stretch: 1;
-                            label: "Warm";
-                            swatch: #ea580c;
-                            active-bg: #ea580c2e;
+                            label: "Gold";
+                            swatch: #ca9a1c;
+                            active-bg: #ca9a1c2e;
                             active: root.night-color == 1;
                             dimmed: root.night-mode == 0;
                             clicked => { root.touch-ping(); root.set-night-color(1); }
                         }
                         NightColorPill {
                             horizontal-stretch: 1;
-                            label: "Amber";
-                            swatch: #d97706;
-                            active-bg: #d977062e;
+                            label: "Cream";
+                            swatch: #d4b54a;
+                            active-bg: #d4b54a2e;
                             active: root.night-color == 2;
                             dimmed: root.night-mode == 0;
                             clicked => { root.touch-ping(); root.set-night-color(2); }
+                        }
+                        NightColorPill {
+                            horizontal-stretch: 1;
+                            label: "Amber";
+                            swatch: #d97706;
+                            active-bg: #d977062e;
+                            active: root.night-color == 3;
+                            dimmed: root.night-mode == 0;
+                            clicked => { root.touch-ping(); root.set-night-color(3); }
                         }
                     }
                 }
@@ -2421,30 +2430,39 @@ component SettingsSheet inherits Rectangle {
                             spacing: 6px;
                             NightColorPill {
                                 horizontal-stretch: 1;
-                                label: "Red";
-                                swatch: #dc2626;
-                                active-bg: #dc26262e;
+                                label: "Starlight";
+                                swatch: #d6cbb8;
+                                active-bg: #d6cbb82b;
                                 active: root.night-color == 0;
                                 dimmed: root.night-mode == 0;
                                 clicked => { root.touch-ping(); root.set-night-color(0); }
                             }
                             NightColorPill {
                                 horizontal-stretch: 1;
-                                label: "Warm";
-                                swatch: #ea580c;
-                                active-bg: #ea580c2e;
+                                label: "Gold";
+                                swatch: #ca9a1c;
+                                active-bg: #ca9a1c2e;
                                 active: root.night-color == 1;
                                 dimmed: root.night-mode == 0;
                                 clicked => { root.touch-ping(); root.set-night-color(1); }
                             }
                             NightColorPill {
                                 horizontal-stretch: 1;
-                                label: "Amber";
-                                swatch: #d97706;
-                                active-bg: #d977062e;
+                                label: "Cream";
+                                swatch: #d4b54a;
+                                active-bg: #d4b54a2e;
                                 active: root.night-color == 2;
                                 dimmed: root.night-mode == 0;
                                 clicked => { root.touch-ping(); root.set-night-color(2); }
+                            }
+                            NightColorPill {
+                                horizontal-stretch: 1;
+                                label: "Amber";
+                                swatch: #d97706;
+                                active-bg: #d977062e;
+                                active: root.night-color == 3;
+                                dimmed: root.night-mode == 0;
+                                clicked => { root.touch-ping(); root.set-night-color(3); }
                             }
                         }
                     }
@@ -3099,9 +3117,9 @@ component ScreensaverView inherits Rectangle {
     in property <string> sub-text: "";
     callback wake-dashboard();
 
-    property <color> main-col: root.night-red ? (root.night-color == 2 ? #9e4410 : (root.night-color == 1 ? #9c2e10 : #8f1818)) : #e2e8f0;
-    property <color> date-col: root.night-red ? (root.night-color == 2 ? #632c0c : (root.night-color == 1 ? #611e0c : #5c1212)) : #7c8ea6;
-    property <color> sub-col:  root.night-red ? (root.night-color == 2 ? #452009 : (root.night-color == 1 ? #451609 : #420e0e)) : #526278;
+    property <color> main-col: root.night-red ? (root.night-color == 3 ? #965a14 : (root.night-color == 2 ? #998132 : (root.night-color == 1 ? #947418 : #8c8270))) : #e2e8f0;
+    property <color> date-col: root.night-red ? (root.night-color == 3 ? #613a0d : (root.night-color == 2 ? #635420 : (root.night-color == 1 ? #614c10 : #5c5549))) : #7c8ea6;
+    property <color> sub-col:  root.night-red ? (root.night-color == 3 ? #452909 : (root.night-color == 2 ? #453b17 : (root.night-color == 1 ? #45360b : #403b33))) : #526278;
 
     background: #000000;
 

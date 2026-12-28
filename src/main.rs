@@ -1020,7 +1020,7 @@ fn main() -> Result<(), slint::PlatformError> {
         let rcfg = cfg.clone();
         ui.on_set_night_color(move |c| {
             if !aw.load(Ordering::Relaxed) { return; }
-            let nc = c.clamp(0, 2);
+            let nc = c.clamp(0, 3);
             let (nm, ns, ne, _) = ncfg.get();
             ncfg.set((nm, ns, ne, nc));
             save_night_red(&rcfg.state_dir, nm, ns, ne, nc);
