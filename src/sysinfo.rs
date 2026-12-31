@@ -138,6 +138,59 @@ pub fn save_night_red(state_dir: &str, mode: i32, start: i32, end: i32, color: i
     let _ = fs::write(format!("{state_dir}/night_red"), format!("{m} {st} {en} {col}\n"));
 }
 
+pub fn load_clock_font(state_dir: &str) -> i32 {
+    fs::read_to_string(format!("{state_dir}/clock_font"))
+        .ok()
+        .and_then(|s| s.trim().parse::<i32>().ok())
+        .map(|v| v.clamp(0, 2))
+        .unwrap_or(0)
+}
+
+pub fn save_clock_font(state_dir: &str, font: i32) {
+    let _ = fs::create_dir_all(state_dir);
+    let _ = fs::write(format!("{state_dir}/clock_font"), format!("{}\n", font.clamp(0, 2)));
+}
+
+pub fn load_ext_mode(state_dir: &str) -> i32 {
+    fs::read_to_string(format!("{state_dir}/ext_mode"))
+        .ok()
+        .and_then(|s| s.trim().parse::<i32>().ok())
+        .map(|v| v.clamp(0, 4))
+        .unwrap_or(2) // default: 1080p
+}
+
+pub fn save_ext_mode(state_dir: &str, mode: i32) {
+    let _ = fs::create_dir_all(state_dir);
+    let _ = fs::write(format!("{state_dir}/ext_mode"), format!("{}\n", mode.clamp(0, 4)));
+}
+
+pub fn ext_display_state() -> (bool, usize) {
+    let Ok(rd) = fs::read_dir("/sys/class/drm") else {
+        return (false, 0);
+    };
+    for ent in rd.flatten() {
+        let name = ent.file_name();
+        let s = name.to_string_lossy();
+        if s.starts_with("card") && (s.contains("-DP-") || s.contains("-HDMI-")) {
+            let st_path = ent.path().join("status");
+            if let Ok(st) = fs::read_to_string(st_path) {
+                if st.trim() == "connected" {
+                    let edid_len = fs::metadata(ent.path().join("edid"))
+                        .map(|m| m.len() as usize)
+                        .unwrap_or(0);
+                    return (true, edid_len);
+                }
+            }
+        }
+    }
+    (false, 0)
+}
+
+#[allow(dead_code)]
+pub fn is_ext_display_connected() -> bool {
+    ext_display_state().0
+}
+
 pub fn current_local_hour() -> i32 {
     let now = unsafe { libc::time(std::ptr::null_mut()) };
     let mut tm = MaybeUninit::<libc::tm>::uninit();

@@ -1951,6 +1951,10 @@ component SettingsSheet inherits Rectangle {
     in property <int> night-start: 0;
     in property <int> night-end: 6;
     in property <int> night-color: 0;
+    in property <int> clock-font: 0;
+    in property <bool> ext-connected: false;
+    in property <int> ext-mode: 2;
+    in property <string> ext-label: "";
 
     callback close();
     callback touch-ping();
@@ -1964,6 +1968,8 @@ component SettingsSheet inherits Rectangle {
     callback step-night-start(int);
     callback step-night-end(int);
     callback set-night-color(int);
+    callback set-clock-font(int);
+    callback set-ext-mode(int);
     callback request-power-action(int);
 
     property <string> margin-summary: "Margins · T" + root.safe-top + " B" + root.safe-bottom + " L" + root.safe-left + " R" + root.safe-right + "  ›";
@@ -2005,7 +2011,7 @@ component SettingsSheet inherits Rectangle {
     Rectangle {
         property <length> target-y: root.compact ? 12px + (parent.height - 24px - self.height) / 2 : root.pad-top + 20px;
         width: root.compact ? min(parent.width - root.pad-left - root.pad-right - 12px, 840px) : parent.width - 36px;
-        height: root.compact ? min(parent.height - 24px, 446px) : 736px;
+        height: root.compact ? min(parent.height - 24px, root.ext-connected ? 456px : 446px) : (root.ext-connected ? 802px : 736px);
         x: root.compact ? root.pad-left + (parent.width - root.pad-left - root.pad-right - self.width) / 2 : (parent.width - self.width) / 2;
         y: self.target-y;
         opacity: root.anim-t;
@@ -2102,6 +2108,19 @@ component SettingsSheet inherits Rectangle {
                         active: false;
                         clicked => { root.touch-ping(); root.open-margins(); }
                     }
+                    if root.ext-connected: Text {
+                        text: root.ext-label != "" ? ("EXT DP · " + root.ext-label) : "EXT DP";
+                        font-family: "Noto Sans"; font-size: 9px; font-weight: 700; letter-spacing: 1.2px;
+                        color: #38e8ff;
+                    }
+                    if root.ext-connected: HorizontalLayout {
+                        spacing: 5px;
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "Off";   active: root.ext-mode == 0; clicked => { root.touch-ping(); root.set-ext-mode(0); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "720p";  active: root.ext-mode == 1; clicked => { root.touch-ping(); root.set-ext-mode(1); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "1080p"; active: root.ext-mode == 2; clicked => { root.touch-ping(); root.set-ext-mode(2); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "1440p"; active: root.ext-mode == 3; clicked => { root.touch-ping(); root.set-ext-mode(3); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "4K";    active: root.ext-mode == 4; clicked => { root.touch-ping(); root.set-ext-mode(4); } }
+                    }
                 }
 
                 SettingsGroup {
@@ -2124,6 +2143,18 @@ component SettingsSheet inherits Rectangle {
                         OptionPill { horizontal-stretch: 1; height: 34px; label: "3m";  active: root.timeout-secs == 180; clicked => { root.touch-ping(); root.set-timeout(180); } }
                         OptionPill { horizontal-stretch: 1; height: 34px; label: "5m";  active: root.timeout-secs == 300; clicked => { root.touch-ping(); root.set-timeout(300); } }
                         OptionPill { horizontal-stretch: 1; height: 34px; label: "∞";   active: root.timeout-secs == 0;   clicked => { root.touch-ping(); root.set-timeout(0); } }
+                    }
+
+                    Text {
+                        text: "CLOCK FONT";
+                        font-family: "Noto Sans"; font-size: 9px; font-weight: 700; letter-spacing: 1.3px;
+                        color: #64748b;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "Lato";    active: root.clock-font == 0; clicked => { root.touch-ping(); root.set-clock-font(0); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "Classic"; active: root.clock-font == 1; clicked => { root.touch-ping(); root.set-clock-font(1); } }
+                        OptionPill { horizontal-stretch: 1; height: 34px; label: "Modern";  active: root.clock-font == 2; clicked => { root.touch-ping(); root.set-clock-font(2); } }
                     }
 
                     Text {
@@ -2271,17 +2302,17 @@ component SettingsSheet inherits Rectangle {
                         badge: root.has-backlight ? (root.brightness + "%") : "";
                         badge-color: #38e8ff;
                         pad: 11px;
-                        gap: 7px;
+                        gap: root.ext-connected ? 5px : 7px;
 
                         HorizontalLayout {
                             spacing: 8px;
-                            OptionPill { horizontal-stretch: 1; height: 34px; label: "Portrait";  active: !root.is-landscape; clicked => { root.touch-ping(); root.set-orientation(false); } }
-                            OptionPill { horizontal-stretch: 1; height: 34px; label: "Landscape"; active: root.is-landscape;  clicked => { root.touch-ping(); root.set-orientation(true); } }
+                            OptionPill { horizontal-stretch: 1; height: root.ext-connected ? 30px : 34px; label: "Portrait";  active: !root.is-landscape; clicked => { root.touch-ping(); root.set-orientation(false); } }
+                            OptionPill { horizontal-stretch: 1; height: root.ext-connected ? 30px : 34px; label: "Landscape"; active: root.is-landscape;  clicked => { root.touch-ping(); root.set-orientation(true); } }
                         }
                         HorizontalLayout {
                             spacing: 8px;
-                            OptionPill { horizontal-stretch: 1; height: 34px; label: "GPU";  active: !root.is-lite-mode; clicked => { root.touch-ping(); root.set-lite-mode(false); } }
-                            OptionPill { horizontal-stretch: 1; height: 34px; label: "Lite"; active: root.is-lite-mode;  clicked => { root.touch-ping(); root.set-lite-mode(true); } }
+                            OptionPill { horizontal-stretch: 1; height: root.ext-connected ? 30px : 34px; label: "GPU";  active: !root.is-lite-mode; clicked => { root.touch-ping(); root.set-lite-mode(false); } }
+                            OptionPill { horizontal-stretch: 1; height: root.ext-connected ? 30px : 34px; label: "Lite"; active: root.is-lite-mode;  clicked => { root.touch-ping(); root.set-lite-mode(true); } }
                         }
                         if root.has-backlight: BrightnessSlider {
                             value <=> root.brightness;
@@ -2289,10 +2320,23 @@ component SettingsSheet inherits Rectangle {
                             changed(v) => { root.set-brightness(v); }
                         }
                         OptionPill {
-                            height: 32px;
+                            height: root.ext-connected ? 28px : 32px;
                             label: root.margin-summary;
                             active: false;
                             clicked => { root.touch-ping(); root.open-margins(); }
+                        }
+                        if root.ext-connected: Text {
+                            text: root.ext-label != "" ? ("EXT DP · " + root.ext-label) : "EXT DP";
+                            font-family: "Noto Sans"; font-size: 9px; font-weight: 700; letter-spacing: 1.2px;
+                            color: #38e8ff;
+                        }
+                        if root.ext-connected: HorizontalLayout {
+                            spacing: 4px;
+                            OptionPill { horizontal-stretch: 1; height: 28px; label: "Off";   active: root.ext-mode == 0; clicked => { root.touch-ping(); root.set-ext-mode(0); } }
+                            OptionPill { horizontal-stretch: 1; height: 28px; label: "720p";  active: root.ext-mode == 1; clicked => { root.touch-ping(); root.set-ext-mode(1); } }
+                            OptionPill { horizontal-stretch: 1; height: 28px; label: "1080p"; active: root.ext-mode == 2; clicked => { root.touch-ping(); root.set-ext-mode(2); } }
+                            OptionPill { horizontal-stretch: 1; height: 28px; label: "1440p"; active: root.ext-mode == 3; clicked => { root.touch-ping(); root.set-ext-mode(3); } }
+                            OptionPill { horizontal-stretch: 1; height: 28px; label: "4K";    active: root.ext-mode == 4; clicked => { root.touch-ping(); root.set-ext-mode(4); } }
                         }
                     }
 
@@ -2358,7 +2402,7 @@ component SettingsSheet inherits Rectangle {
                         badge: root.night-summary;
                         badge-color: root.night-mode == 0 ? #6b7689 : root.night-accent;
                         pad: 12px;
-                        gap: 8px;
+                        gap: 5px;
                         vertical-stretch: 1;
 
                         Text {
@@ -2368,12 +2412,24 @@ component SettingsSheet inherits Rectangle {
                         }
                         HorizontalLayout {
                             spacing: 6px;
-                            OptionPill { horizontal-stretch: 1; height: 36px; label: "30s"; active: root.timeout-secs == 30;  clicked => { root.touch-ping(); root.set-timeout(30); } }
-                            OptionPill { horizontal-stretch: 1; height: 36px; label: "1m";  active: root.timeout-secs == 60;  clicked => { root.touch-ping(); root.set-timeout(60); } }
-                            OptionPill { horizontal-stretch: 1; height: 36px; label: "2m";  active: root.timeout-secs == 120; clicked => { root.touch-ping(); root.set-timeout(120); } }
-                            OptionPill { horizontal-stretch: 1; height: 36px; label: "3m";  active: root.timeout-secs == 180; clicked => { root.touch-ping(); root.set-timeout(180); } }
-                            OptionPill { horizontal-stretch: 1; height: 36px; label: "5m";  active: root.timeout-secs == 300; clicked => { root.touch-ping(); root.set-timeout(300); } }
-                            OptionPill { horizontal-stretch: 1; height: 36px; label: "∞";   active: root.timeout-secs == 0;   clicked => { root.touch-ping(); root.set-timeout(0); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "30s"; active: root.timeout-secs == 30;  clicked => { root.touch-ping(); root.set-timeout(30); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "1m";  active: root.timeout-secs == 60;  clicked => { root.touch-ping(); root.set-timeout(60); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "2m";  active: root.timeout-secs == 120; clicked => { root.touch-ping(); root.set-timeout(120); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "3m";  active: root.timeout-secs == 180; clicked => { root.touch-ping(); root.set-timeout(180); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "5m";  active: root.timeout-secs == 300; clicked => { root.touch-ping(); root.set-timeout(300); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "∞";   active: root.timeout-secs == 0;   clicked => { root.touch-ping(); root.set-timeout(0); } }
+                        }
+
+                        Text {
+                            text: "CLOCK FONT";
+                            font-family: "Noto Sans"; font-size: 9px; font-weight: 700; letter-spacing: 1.3px;
+                            color: #64748b;
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "Lato";    active: root.clock-font == 0; clicked => { root.touch-ping(); root.set-clock-font(0); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "Classic"; active: root.clock-font == 1; clicked => { root.touch-ping(); root.set-clock-font(1); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "Modern";  active: root.clock-font == 2; clicked => { root.touch-ping(); root.set-clock-font(2); } }
                         }
 
                         Text {
@@ -2383,9 +2439,9 @@ component SettingsSheet inherits Rectangle {
                         }
                         HorizontalLayout {
                             spacing: 6px;
-                            OptionPill { horizontal-stretch: 1; height: 36px; label: "Off";    active: root.night-mode == 0; clicked => { root.touch-ping(); root.set-night-mode(0); } }
-                            OptionPill { horizontal-stretch: 1; height: 36px; label: "Auto";   active: root.night-mode == 1; clicked => { root.touch-ping(); root.set-night-mode(1); } }
-                            OptionPill { horizontal-stretch: 1; height: 36px; label: "Always"; active: root.night-mode == 2; clicked => { root.touch-ping(); root.set-night-mode(2); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "Off";    active: root.night-mode == 0; clicked => { root.touch-ping(); root.set-night-mode(0); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "Auto";   active: root.night-mode == 1; clicked => { root.touch-ping(); root.set-night-mode(1); } }
+                            OptionPill { horizontal-stretch: 1; height: 31px; label: "Always"; active: root.night-mode == 2; clicked => { root.touch-ping(); root.set-night-mode(2); } }
                         }
 
                         Text {
@@ -2397,7 +2453,7 @@ component SettingsSheet inherits Rectangle {
                             spacing: 6px;
                             HourStepper {
                                 horizontal-stretch: 1;
-                                height: 36px;
+                                height: 31px;
                                 hour: root.night-start;
                                 dimmed: root.night-mode != 1;
                                 touch-ping => { root.touch-ping(); }
@@ -2413,7 +2469,7 @@ component SettingsSheet inherits Rectangle {
                             }
                             HourStepper {
                                 horizontal-stretch: 1;
-                                height: 36px;
+                                height: 31px;
                                 hour: root.night-end;
                                 dimmed: root.night-mode != 1;
                                 touch-ping => { root.touch-ping(); }
@@ -3104,10 +3160,74 @@ component HtopLiteView inherits Rectangle {
     }
 }
 
+component WeatherIcon inherits Rectangle {
+    in property <int> icon: 0;
+    in property <color> icon-color: #7c8ea6;
+    background: transparent;
+
+    // 0: Clear sun
+    if root.icon == 0: Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        fill: transparent; stroke: root.icon-color; stroke-width: 2px;
+        stroke-line-cap: round; stroke-line-join: round;
+        commands: "M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0 -10 M12 1v2 M12 21v2 M4.22 4.22l1.42 1.42 M18.36 18.36l1.42 1.42 M1 12h2 M21 12h2 M4.22 19.78l1.42-1.42 M18.36 5.64l1.42-1.42";
+    }
+    // 1: Partly cloudy
+    if root.icon == 1: Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        fill: transparent; stroke: root.icon-color; stroke-width: 2px;
+        stroke-line-cap: round; stroke-line-join: round;
+        commands: "M12 3v1.5 M5.6 5.6l1 1 M18.4 5.6l-1 1 M20 11h-1.5 M9 11a4 4 0 0 1 7.6-1.7 M7 19h10a3.5 3.5 0 0 0 0-7h-.5A5 5 0 0 0 7 13.5a2.8 2.8 0 0 0 0 5.5z";
+    }
+    // 2: Cloudy / overcast
+    if root.icon == 2: Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        fill: transparent; stroke: root.icon-color; stroke-width: 2px;
+        stroke-line-cap: round; stroke-line-join: round;
+        commands: "M6.5 19h11a4 4 0 0 0 .5-8A5.5 5.5 0 0 0 7.2 9.4A3.5 3.5 0 0 0 6.5 19z";
+    }
+    // 3: Fog
+    if root.icon == 3: Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        fill: transparent; stroke: root.icon-color; stroke-width: 2px;
+        stroke-line-cap: round; stroke-line-join: round;
+        commands: "M3 8h18 M5 12h14 M3 16h18 M6 20h12";
+    }
+    // 4: Rain / drizzle
+    if root.icon == 4: Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        fill: transparent; stroke: root.icon-color; stroke-width: 2px;
+        stroke-line-cap: round; stroke-line-join: round;
+        commands: "M6.5 15h11a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 8 6.5A3 3 0 0 0 6.5 15z M8 18l-1 3 M12.5 18l-1 3 M17 18l-1 3";
+    }
+    // 5: Snow
+    if root.icon == 5: Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        fill: transparent; stroke: root.icon-color; stroke-width: 2px;
+        stroke-line-cap: round; stroke-line-join: round;
+        commands: "M6.5 15h11a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 8 6.5A3 3 0 0 0 6.5 15z M8 19h0.01 M12 20h0.01 M16 19h0.01 M10 22h0.01 M14 22h0.01";
+    }
+    // 6: Thunderstorm
+    if root.icon == 6: Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        fill: transparent; stroke: root.icon-color; stroke-width: 2px;
+        stroke-line-cap: round; stroke-line-join: round;
+        commands: "M6.5 14h11a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 8 5.5A3 3 0 0 0 6.5 14z M13 13l-3 5h4l-2 5";
+    }
+}
+
 component ScreensaverView inherits Rectangle {
     in property <bool> compact: false;
     in property <bool> night-red: false;
     in property <int> night-color: 0;
+    in property <int> clock-font: 0;
     in property <float> x-frac: 0.0;
     in property <float> y-frac: 0.0;
     in property <string> time-text: "--:--";
@@ -3115,7 +3235,14 @@ component ScreensaverView inherits Rectangle {
     in property <string> min-text: "--";
     in property <string> date-text: "";
     in property <string> sub-text: "";
+    in property <string> weather-text: "";
+    in property <string> weather-main: "";
+    in property <string> weather-detail: "";
+    in property <int> weather-icon: 0;
     callback wake-dashboard();
+
+    property <string> clock-family: root.clock-font == 2 ? "DSEG7 Modern" : (root.clock-font == 1 ? "DSEG7 Classic" : "Lato");
+    property <bool> is-dseg: root.clock-font != 0;
 
     property <color> main-col: root.night-red ? (root.night-color == 3 ? #965a14 : (root.night-color == 2 ? #998132 : (root.night-color == 1 ? #947418 : #8c8270))) : #e2e8f0;
     property <color> date-col: root.night-red ? (root.night-color == 3 ? #613a0d : (root.night-color == 2 ? #635420 : (root.night-color == 1 ? #614c10 : #5c5549))) : #7c8ea6;
@@ -3132,97 +3259,157 @@ component ScreensaverView inherits Rectangle {
 
     // Landscape: iPhone StandBy-style horizontal clock (centered with gentle 5-min drift, clears left 64dp)
     if root.compact: Rectangle {
-        width: 780px;
-        height: 356px;
+        width: 876px;
+        height: 436px;
         background: transparent;
-        x: 84px + (parent.width - 108px - self.width) / 2 + root.x-frac * 36px;
-        y: (parent.height - self.height) / 2 + root.y-frac * 26px;
+        x: 84px + (parent.width - 108px - self.width) / 2 + root.x-frac * 14px;
+        y: (parent.height - self.height) / 2 + root.y-frac * 12px;
 
         VerticalLayout {
             width: 100%;
             height: 100%;
             alignment: center;
-            spacing: 6px;
+            spacing: 12px;
 
-            Text {
-                text: root.time-text;
-                font-family: "Lato";
-                font-size: 248px;
-                font-weight: 900;
-                letter-spacing: -4px;
-                color: root.main-col;
-                horizontal-alignment: center;
+            Rectangle {
+                width: 100%;
+                height: root.is-dseg ? 208px : 220px;
+                background: transparent;
+
+                Text {
+                    x: 0px;
+                    y: root.is-dseg ? 0px : -70px;
+                    width: 100%;
+                    text: root.time-text;
+                    font-family: root.clock-family;
+                    font-size: root.is-dseg ? 196px : 284px;
+                    font-weight: root.is-dseg ? 700 : 900;
+                    letter-spacing: root.is-dseg ? 4px : -6px;
+                    color: root.main-col;
+                    horizontal-alignment: center;
+                }
             }
             Text {
                 text: root.date-text + (root.sub-text != "" ? ("   ·   " + root.sub-text) : "");
                 font-family: "Lato";
-                font-size: 24px;
-                font-weight: 600;
-                letter-spacing: 1.2px;
+                font-size: 32px;
+                font-weight: 800;
+                letter-spacing: 1.0px;
                 color: root.date-col;
                 horizontal-alignment: center;
+            }
+            if root.weather-text != "": HorizontalLayout {
+                alignment: center;
+                spacing: 10px;
+                height: 36px;
+                WeatherIcon {
+                    width: 28px;
+                    height: 28px;
+                    y: (parent.height - self.height) / 2;
+                    icon: root.weather-icon;
+                    icon-color: root.date-col;
+                }
+                Text {
+                    text: root.weather-text;
+                    font-family: "Lato";
+                    font-size: 29px;
+                    font-weight: 800;
+                    letter-spacing: 0.4px;
+                    color: root.date-col;
+                    vertical-alignment: center;
+                }
             }
         }
     }
 
     // Portrait: Apple Watch-style stacked HH / MM clock (centered with gentle 5-min drift, clears top 64dp)
     if !root.compact: Rectangle {
-        width: 420px;
-        height: 560px;
+        width: 456px;
+        height: 760px;
         background: transparent;
-        x: (parent.width - self.width) / 2 + root.x-frac * 18px;
-        y: 84px + (parent.height - 132px - self.height) / 2 + root.y-frac * 48px;
+        x: (parent.width - self.width) / 2 + root.x-frac * 10px;
+        y: 84px + (parent.height - 132px - self.height) / 2 + root.y-frac * 26px;
 
         Text {
             x: 0px;
-            y: 0px;
+            y: root.is-dseg ? 14px : 0px;
             width: 100%;
-            height: 244px;
+            height: root.is-dseg ? 248px : 292px;
             text: root.hour-text;
-            font-family: "Lato";
-            font-size: 248px;
-            font-weight: 900;
-            letter-spacing: -6px;
+            font-family: root.clock-family;
+            font-size: root.is-dseg ? 224px : 304px;
+            font-weight: root.is-dseg ? 700 : 900;
+            letter-spacing: root.is-dseg ? 6px : -8px;
             color: root.main-col;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
         Text {
             x: 0px;
-            y: 222px;
+            y: root.is-dseg ? 274px : 262px;
             width: 100%;
-            height: 244px;
+            height: root.is-dseg ? 248px : 292px;
             text: root.min-text;
-            font-family: "Lato";
-            font-size: 248px;
-            font-weight: 900;
-            letter-spacing: -6px;
+            font-family: root.clock-family;
+            font-size: root.is-dseg ? 224px : 304px;
+            font-weight: root.is-dseg ? 700 : 900;
+            letter-spacing: root.is-dseg ? 6px : -8px;
             color: root.main-col;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
         VerticalLayout {
             x: 0px;
-            y: 484px;
+            y: root.is-dseg ? 548px : 546px;
             width: 100%;
-            spacing: 6px;
+            spacing: 8px;
             alignment: start;
 
             Text {
                 text: root.date-text;
                 font-family: "Lato";
-                font-size: 24px;
-                font-weight: 600;
-                letter-spacing: 1.0px;
+                font-size: 34px;
+                font-weight: 800;
+                letter-spacing: 0.8px;
+                color: root.date-col;
+                horizontal-alignment: center;
+            }
+            if root.weather-main != "": HorizontalLayout {
+                alignment: center;
+                spacing: 9px;
+                height: 34px;
+                WeatherIcon {
+                    width: 28px;
+                    height: 28px;
+                    y: (parent.height - self.height) / 2;
+                    icon: root.weather-icon;
+                    icon-color: root.date-col;
+                }
+                Text {
+                    text: root.weather-main;
+                    font-family: "Lato";
+                    font-size: 28px;
+                    font-weight: 800;
+                    letter-spacing: 0.4px;
+                    color: root.date-col;
+                    vertical-alignment: center;
+                }
+            }
+            if root.weather-detail != "": Text {
+                text: root.weather-detail;
+                font-family: "Lato";
+                font-size: 22px;
+                font-weight: 700;
+                letter-spacing: 0.5px;
                 color: root.date-col;
                 horizontal-alignment: center;
             }
             if root.sub-text != "": Text {
                 text: root.sub-text;
                 font-family: "Lato";
-                font-size: 18px;
-                font-weight: 600;
-                letter-spacing: 0.8px;
+                font-size: 20px;
+                font-weight: 700;
+                letter-spacing: 0.7px;
                 color: root.sub-col;
                 horizontal-alignment: center;
             }
@@ -3258,6 +3445,10 @@ export component DashboardWindow inherits Window {
     in property <int> night-start: 0;
     in property <int> night-end: 6;
     in property <int> night-color: 0;
+    in property <int> clock-font: 0;
+    in property <bool> ext-connected: false;
+    in property <int> ext-mode: 2;
+    in property <string> ext-label: "";
     in property <int> power-confirm-action: 0;
     in property <float> ss-x-frac: 0.0;
     in property <float> ss-y-frac: 0.0;
@@ -3266,6 +3457,10 @@ export component DashboardWindow inherits Window {
     in property <string> ss-min: "--";
     in property <string> ss-date: "";
     in property <string> ss-sub: "";
+    in property <string> ss-weather: "";
+    in property <string> ss-weather-main: "";
+    in property <string> ss-weather-detail: "";
+    in property <int> ss-weather-icon: 0;
     in property <float> content-opacity: 1.0;
     in property <int> timeout-secs: 60;
     in-out property <int> brightness: 31;
@@ -3304,6 +3499,8 @@ export component DashboardWindow inherits Window {
     callback step-night-start(int);
     callback step-night-end(int);
     callback set-night-color(int);
+    callback set-clock-font(int);
+    callback set-ext-mode(int);
     callback request-power-action(int);
     callback cancel-power-action();
     callback confirm-power-action();
@@ -3534,6 +3731,10 @@ export component DashboardWindow inherits Window {
                 night-start: root.night-start;
                 night-end: root.night-end;
                 night-color: root.night-color;
+                clock-font: root.clock-font;
+                ext-connected: root.ext-connected;
+                ext-mode: root.ext-mode;
+                ext-label: root.ext-label;
                 close => { root.set-settings-open(false); }
                 touch-ping => { root.user-touched(); }
                 set-orientation(l) => { root.set-orientation(l); }
@@ -3549,6 +3750,8 @@ export component DashboardWindow inherits Window {
                 step-night-start(d) => { root.step-night-start(d); }
                 step-night-end(d) => { root.step-night-end(d); }
                 set-night-color(c) => { root.set-night-color(c); }
+                set-clock-font(f) => { root.set-clock-font(f); }
+                set-ext-mode(m) => { root.set-ext-mode(m); }
                 request-power-action(a) => { root.request-power-action(a); }
             }
 
@@ -3606,6 +3809,7 @@ export component DashboardWindow inherits Window {
                 compact: false;
                 night-red: root.ss-night-red;
                 night-color: root.night-color;
+                clock-font: root.clock-font;
                 x-frac: root.ss-x-frac;
                 y-frac: root.ss-y-frac;
                 time-text: root.ss-time;
@@ -3613,6 +3817,10 @@ export component DashboardWindow inherits Window {
                 min-text: root.ss-min;
                 date-text: root.ss-date;
                 sub-text: root.has-battery ? root.ss-sub : "";
+                weather-text: root.ss-weather;
+                weather-main: root.ss-weather-main;
+                weather-detail: root.ss-weather-detail;
+                weather-icon: root.ss-weather-icon;
                 wake-dashboard => { root.exit-screensaver(); }
             }
         }
@@ -3809,6 +4017,10 @@ export component DashboardWindow inherits Window {
                 night-start: root.night-start;
                 night-end: root.night-end;
                 night-color: root.night-color;
+                clock-font: root.clock-font;
+                ext-connected: root.ext-connected;
+                ext-mode: root.ext-mode;
+                ext-label: root.ext-label;
                 close => { root.set-settings-open(false); }
                 touch-ping => { root.user-touched(); }
                 set-orientation(l) => { root.set-orientation(l); }
@@ -3824,6 +4036,8 @@ export component DashboardWindow inherits Window {
                 step-night-start(d) => { root.step-night-start(d); }
                 step-night-end(d) => { root.step-night-end(d); }
                 set-night-color(c) => { root.set-night-color(c); }
+                set-clock-font(f) => { root.set-clock-font(f); }
+                set-ext-mode(m) => { root.set-ext-mode(m); }
                 request-power-action(a) => { root.request-power-action(a); }
             }
 
@@ -3881,6 +4095,7 @@ export component DashboardWindow inherits Window {
                 compact: true;
                 night-red: root.ss-night-red;
                 night-color: root.night-color;
+                clock-font: root.clock-font;
                 x-frac: root.ss-x-frac;
                 y-frac: root.ss-y-frac;
                 time-text: root.ss-time;
@@ -3888,6 +4103,10 @@ export component DashboardWindow inherits Window {
                 min-text: root.ss-min;
                 date-text: root.ss-date;
                 sub-text: root.has-battery ? root.ss-sub : "";
+                weather-text: root.ss-weather;
+                weather-main: root.ss-weather-main;
+                weather-detail: root.ss-weather-detail;
+                weather-icon: root.ss-weather-icon;
                 wake-dashboard => { root.exit-screensaver(); }
             }
         }

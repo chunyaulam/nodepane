@@ -233,6 +233,28 @@ impl Default for ScreensaverConfig {
     }
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct WeatherConfig {
+    pub enabled: FeatureToggle,
+    pub latitude: Option<f64>,
+    pub longitude: Option<f64>,
+    pub unit: String,
+    pub refresh_secs: u64,
+}
+
+impl Default for WeatherConfig {
+    fn default() -> Self {
+        Self {
+            enabled: FeatureToggle::Auto,
+            latitude: None,
+            longitude: None,
+            unit: "C".into(),
+            refresh_secs: 900,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -244,6 +266,7 @@ pub struct Config {
     pub thermal: ThermalConfig,
     pub network: NetworkConfig,
     pub screensaver: ScreensaverConfig,
+    pub weather: WeatherConfig,
 }
 
 #[derive(Debug, Clone)]
@@ -282,6 +305,12 @@ pub struct ResolvedConfig {
     pub docker_sock: String,
 
     pub screensaver_move_secs: i64,
+
+    pub weather_enabled: bool,
+    pub weather_lat: Option<f64>,
+    pub weather_lon: Option<f64>,
+    pub weather_fahrenheit: bool,
+    pub weather_refresh_secs: u64,
 
     pub has_battery: bool,
     pub has_backlight: bool,
@@ -599,6 +628,11 @@ impl ResolvedConfig {
             secondary_iface: raw.network.secondary_iface.trim().to_string(),
             docker_sock: raw.network.docker_sock.trim().to_string(),
             screensaver_move_secs: raw.screensaver.move_interval_secs.max(10),
+            weather_enabled: raw.weather.enabled.resolve(true),
+            weather_lat: raw.weather.latitude,
+            weather_lon: raw.weather.longitude,
+            weather_fahrenheit: raw.weather.unit.trim().eq_ignore_ascii_case("f"),
+            weather_refresh_secs: raw.weather.refresh_secs.max(180),
             has_battery,
             has_backlight,
             has_wifi,

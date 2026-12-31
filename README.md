@@ -154,6 +154,7 @@ sudo cp configs/sbc-hdmi-1080p.toml /etc/nodepane/config.toml
 - [`Containerfile`](Containerfile): Shared container definition for Apple `container` and Docker/Podman.
 
 ## Notes
+- Supports external DisplayPort resolution switching (`Off / 720p / 1080p / 1440p / 4K`, default `1080p`, DSI-first DPMS) and an optional screensaver weather widget (`[weather]` in `config.toml`).
 - In Apple `container`, `CARGO_HOME` and `CARGO_TARGET_DIR` live inside `/var/cache/nodepane/` on the container's local ext4 disk for fast incremental builds (not on VirtioFS), configured with the `mold` linker.
 - Override container resources with `NODEPANE_CPUS` / `NODEPANE_MEMORY`.
 - Rebuild the Apple container image with `./scripts/dev-up.sh --rebuild`.

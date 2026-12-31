@@ -1,5 +1,6 @@
 mod config;
 mod sysinfo;
+mod weather;
 mod wifi;
 
 use slint::{Color, Timer, TimerMode};
@@ -16,12 +17,14 @@ use std::time::{Duration, Instant};
 
 use config::{load_margins, save_margins, ResolvedConfig, SafeArea};
 use sysinfo::{
-    demo_docker_info, fetch_wan_ip, fmt_rate, format_local_time, is_landscape_saved,
-    is_lite_mode_saved, is_night_red_now, load_night_red, load_saved_brightness,
-    load_timeout_secs, now_epoch, read_brightness_pct, read_deadline, save_brightness,
-    save_lite_mode, save_night_red, save_orientation, save_timeout_secs, set_brightness_pct,
-    write_deadline, Snapshot, Telemetry,
+    demo_docker_info, ext_display_state, fetch_wan_ip, fmt_rate, format_local_time,
+    is_landscape_saved, is_lite_mode_saved, is_night_red_now, load_clock_font, load_ext_mode,
+    load_night_red, load_saved_brightness, load_timeout_secs, now_epoch, read_brightness_pct,
+    read_deadline, save_brightness, save_clock_font, save_ext_mode, save_lite_mode,
+    save_night_red, save_orientation, save_timeout_secs, set_brightness_pct, write_deadline,
+    Snapshot, Telemetry,
 };
+use weather::WeatherFetcher;
 
 const DIM_SECS: i64 = 10;
 const SS_POSITIONS: [(f32, f32); 12] = [
@@ -32,7 +35,36 @@ const SS_POSITIONS: [(f32, f32); 12] = [
 
 extern "C" {
     fn nodepane_drm_set_dpms(on: libc::c_int, card_path: *const libc::c_char) -> libc::c_int;
+    fn nodepane_drm_ext_set_mode(
+        card_path: *const libc::c_char,
+        preset: libc::c_int,
+        label_out: *mut libc::c_char,
+        label_cap: libc::c_int,
+    ) -> libc::c_int;
+    fn nodepane_drm_ext_cleanup(card_path: *const libc::c_char) -> libc::c_int;
     fn malloc_trim(pad: libc::size_t) -> libc::c_int;
+}
+
+fn apply_ext_mode(cfg: &ResolvedConfig, preset: i32) -> (libc::c_int, String) {
+    let c_card = CString::new(cfg.drm_card.as_str()).unwrap_or_else(|_| CString::new("auto").unwrap());
+    let mut buf = [0u8; 64];
+    let rc = unsafe {
+        nodepane_drm_ext_set_mode(
+            c_card.as_ptr(),
+            preset,
+            buf.as_mut_ptr() as *mut libc::c_char,
+            buf.len() as libc::c_int,
+        )
+    };
+    let end = buf.iter().position(|&b| b == 0).unwrap_or(buf.len());
+    let label = String::from_utf8_lossy(&buf[..end]).into_owned();
+    eprintln!("ext-dp: preset={preset} -> '{label}' (rc={rc})");
+    (rc, label)
+}
+
+fn cleanup_ext_mode(cfg: &ResolvedConfig) {
+    let c_card = CString::new(cfg.drm_card.as_str()).unwrap_or_else(|_| CString::new("auto").unwrap());
+    unsafe { nodepane_drm_ext_cleanup(c_card.as_ptr()); }
 }
 
 fn write_state(cfg: &ResolvedConfig, on: bool) {
@@ -562,7 +594,7 @@ fn apply_cfg_to_ui(ui: &DashboardWindow, cfg: &ResolvedConfig, m: SafeArea) {
     ui.set_safe_right(m.right);
 }
 
-fn render_headless_preview(cfg: &ResolvedConfig, out_path: &str, landscape: bool, demo_docker: bool, demo_all: bool, lite: bool, preview_wifi: bool, preview_kb: bool, preview_ss: bool, preview_night: bool, preview_settings: bool, preview_confirm: bool) -> Result<(), slint::PlatformError> {
+fn render_headless_preview(cfg: &ResolvedConfig, out_path: &str, landscape: bool, demo_docker: bool, demo_all: bool, lite: bool, preview_wifi: bool, preview_kb: bool, preview_ss: bool, preview_night: bool, preview_settings: bool, preview_confirm: bool, preview_font: i32) -> Result<(), slint::PlatformError> {
     use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
     use slint::platform::WindowEvent;
     use std::io::Write;
@@ -636,6 +668,7 @@ fn render_headless_preview(cfg: &ResolvedConfig, out_path: &str, landscape: bool
     ui.set_night_start(0);
     ui.set_night_end(6);
     ui.set_night_color(0);
+    ui.set_clock_font(preview_font.clamp(0, 2));
     if preview_settings || preview_confirm {
         ui.set_settings_open(true);
     }
@@ -644,6 +677,7 @@ fn render_headless_preview(cfg: &ResolvedConfig, out_path: &str, landscape: bool
     }
     if preview_ss || preview_night {
         let (fx, fy) = SS_POSITIONS[0];
+        let wx = WeatherFetcher::fetch_blocking(cfg);
         ui.set_screensaver_active(true);
         ui.set_ss_night_red(preview_night);
         ui.set_ss_x_frac(fx);
@@ -654,6 +688,12 @@ fn render_headless_preview(cfg: &ResolvedConfig, out_path: &str, landscape: bool
         ui.set_ss_time(snap.time_text.clone().into());
         ui.set_ss_date(snap.date_short.clone().into());
         ui.set_ss_sub(ss_sub_from_snap(&snap).into());
+        if wx.valid {
+            ui.set_ss_weather(wx.text.into());
+            ui.set_ss_weather_main(wx.main_text.into());
+            ui.set_ss_weather_detail(wx.detail_text.into());
+            ui.set_ss_weather_icon(wx.icon);
+        }
     }
 
     slint::platform::update_timers_and_animations();
@@ -821,7 +861,13 @@ fn main() -> Result<(), slint::PlatformError> {
         let preview_night = args.iter().any(|a| a == "--preview-night");
         let preview_settings = args.iter().any(|a| a == "--preview-settings");
         let preview_confirm = args.iter().any(|a| a == "--preview-confirm");
-        return render_headless_preview(&cfg, out_path, landscape, demo_docker, demo_all, lite, preview_wifi, preview_kb, preview_ss, preview_night, preview_settings, preview_confirm);
+        let preview_font = args
+            .iter()
+            .position(|a| a == "--preview-font")
+            .and_then(|p| args.get(p + 1))
+            .and_then(|s| s.parse::<i32>().ok())
+            .unwrap_or(0);
+        return render_headless_preview(&cfg, out_path, landscape, demo_docker, demo_all, lite, preview_wifi, preview_kb, preview_ss, preview_night, preview_settings, preview_confirm, preview_font);
     }
 
     let sigset = block_usr_signals();
@@ -883,10 +929,36 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.set_night_start(init_ns);
     ui.set_night_end(init_ne);
     ui.set_night_color(init_nc);
+    let init_cf = load_clock_font(&cfg.state_dir);
+    ui.set_clock_font(init_cf);
+    let init_ext_mode = load_ext_mode(&cfg.state_dir);
+    let ext_mode = Rc::new(Cell::new(init_ext_mode));
+    let ext_applied = Rc::new(Cell::new(false));
+    let ext_wait_ticks = Rc::new(Cell::new(0u8));
+    ui.set_ext_mode(init_ext_mode);
+    let (ext_conn, ext_edid_len) = ext_display_state();
+    if ext_conn && ext_edid_len > 0 {
+        let (rc, label) = apply_ext_mode(&cfg, init_ext_mode);
+        ui.set_ext_connected(true);
+        if rc == 0 {
+            ext_applied.set(true);
+            ui.set_ext_label(label.into());
+        }
+    } else if ext_conn {
+        ui.set_ext_connected(true);
+    }
     ui.set_power_confirm_action(0);
 
     let telemetry = Rc::new(RefCell::new(Telemetry::new(&cfg)));
+    let weather = Rc::new(RefCell::new(WeatherFetcher::new(&cfg)));
     let snap = telemetry.borrow_mut().sample(false);
+    let init_wx = weather.borrow_mut().poll(snap.wifi_up || snap.usb_up);
+    if init_wx.valid {
+        ui.set_ss_weather(init_wx.text.into());
+        ui.set_ss_weather_main(init_wx.main_text.into());
+        ui.set_ss_weather_detail(init_wx.detail_text.into());
+        ui.set_ss_weather_icon(init_wx.icon);
+    }
     ui.set_d(to_ui_data(&snap, phase.get(), lite_mode));
 
     let awake = Arc::new(AtomicBool::new(true));
@@ -1032,6 +1104,45 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let u_w = ui.as_weak();
         let aw = awake.clone();
+        let rcfg = cfg.clone();
+        ui.on_set_clock_font(move |f| {
+            if !aw.load(Ordering::Relaxed) { return; }
+            let cf = f.clamp(0, 2);
+            save_clock_font(&rcfg.state_dir, cf);
+            if let Some(u) = u_w.upgrade() {
+                u.set_clock_font(cf);
+            }
+        });
+    }
+    {
+        let u_w = ui.as_weak();
+        let aw = awake.clone();
+        let rcfg = cfg.clone();
+        let em = ext_mode.clone();
+        let ea = ext_applied.clone();
+        ui.on_set_ext_mode(move |preset| {
+            if !aw.load(Ordering::Relaxed) { return; }
+            let p = preset.clamp(0, 4);
+            em.set(p);
+            save_ext_mode(&rcfg.state_dir, p);
+            let (rc, label) = apply_ext_mode(&rcfg, p);
+            if rc == 0 {
+                ea.set(true);
+            } else if rc == 1 {
+                ea.set(false);
+            }
+            if let Some(u) = u_w.upgrade() {
+                u.set_ext_mode(p);
+                u.set_ext_connected(rc != 1);
+                if rc == 0 || rc == 1 {
+                    u.set_ext_label(label.into());
+                }
+            }
+        });
+    }
+    {
+        let u_w = ui.as_weak();
+        let aw = awake.clone();
         let mg = margins.clone();
         let rcfg = cfg.clone();
         ui.on_step_margin(move |edge, delta| {
@@ -1051,6 +1162,19 @@ fn main() -> Result<(), slint::PlatformError> {
                 u.set_safe_bottom(m.bottom);
                 u.set_safe_left(m.left);
                 u.set_safe_right(m.right);
+            }
+        });
+    }
+    {
+        let u_w = ui.as_weak();
+        let aw = awake.clone();
+        let rcfg = cfg.clone();
+        ui.on_set_clock_font(move |f| {
+            if !aw.load(Ordering::Relaxed) { return; }
+            let cf = f.clamp(0, 2);
+            save_clock_font(&rcfg.state_dir, cf);
+            if let Some(u) = u_w.upgrade() {
+                u.set_clock_font(cf);
             }
         });
     }
@@ -1383,6 +1507,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let timer = Rc::new(Timer::default());
     let ui_weak = ui.as_weak();
     let tel_clone = telemetry.clone();
+    let weather_tm = weather.clone();
     let awake_tm = awake.clone();
     let shift_idx_tm = shift_idx.clone();
     let timeout_tm = timeout_secs.clone();
@@ -1396,8 +1521,38 @@ fn main() -> Result<(), slint::PlatformError> {
     let night_cfg_tm = night_cfg.clone();
     let pa_tm = power_action.clone();
     let cfg_tm = cfg.clone();
+    let ext_mode_tm = ext_mode.clone();
+    let ext_applied_tm = ext_applied.clone();
+    let ext_wait_ticks_tm = ext_wait_ticks.clone();
     let refresh_every: u64 = if lite_mode { 3 } else { 1 };
     timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+        let (ext_conn, edid_len) = ext_display_state();
+        if ext_conn && !ext_applied_tm.get() {
+            if edid_len == 0 && ext_wait_ticks_tm.get() < 3 {
+                ext_wait_ticks_tm.set(ext_wait_ticks_tm.get() + 1);
+            } else {
+                let (rc, label) = apply_ext_mode(&cfg_tm, ext_mode_tm.get());
+                if let Some(u) = ui_weak.upgrade() {
+                    u.set_ext_connected(true);
+                    if rc == 0 {
+                        ext_applied_tm.set(true);
+                        ext_wait_ticks_tm.set(0);
+                        u.set_ext_label(label.into());
+                    }
+                }
+            }
+        } else if !ext_conn {
+            ext_wait_ticks_tm.set(0);
+            if ext_applied_tm.get() {
+                cleanup_ext_mode(&cfg_tm);
+                ext_applied_tm.set(false);
+                if let Some(u) = ui_weak.upgrade() {
+                    u.set_ext_connected(false);
+                    u.set_ext_label("".into());
+                }
+            }
+        }
+
         if !awake_tm.load(Ordering::Relaxed) {
             return;
         }
@@ -1427,6 +1582,13 @@ fn main() -> Result<(), slint::PlatformError> {
                     u.set_ss_date(d_str.into());
                     let snap = tel_clone.borrow_mut().sample(false);
                     u.set_ss_sub(ss_sub_from_snap(&snap).into());
+                    let wx = weather_tm.borrow_mut().poll(snap.wifi_up || snap.usb_up);
+                    if wx.valid {
+                        u.set_ss_weather(wx.text.into());
+                        u.set_ss_weather_main(wx.main_text.into());
+                        u.set_ss_weather_detail(wx.detail_text.into());
+                        u.set_ss_weather_icon(wx.icon);
+                    }
                 }
             }
             return;
@@ -1463,6 +1625,13 @@ fn main() -> Result<(), slint::PlatformError> {
                     u.set_ss_time(snap.time_text.clone().into());
                     u.set_ss_date(snap.date_short.clone().into());
                     u.set_ss_sub(ss_sub_from_snap(&snap).into());
+                    let wx = weather_tm.borrow_mut().poll(snap.wifi_up || snap.usb_up);
+                    if wx.valid {
+                        u.set_ss_weather(wx.text.into());
+                        u.set_ss_weather_main(wx.main_text.into());
+                        u.set_ss_weather_detail(wx.detail_text.into());
+                        u.set_ss_weather_icon(wx.icon);
+                    }
                     u.set_screensaver_active(true);
                 }
                 eprintln!("Timeout ({tsec}s) -> AMOLED clock screensaver");
@@ -1497,6 +1666,13 @@ fn main() -> Result<(), slint::PlatformError> {
             next_phase
         };
         let snap = tel_clone.borrow_mut().sample(true);
+        let wx = weather_tm.borrow_mut().poll(snap.wifi_up || snap.usb_up);
+        if wx.valid && (*count % 15 == 1) {
+            u.set_ss_weather(wx.text.into());
+            u.set_ss_weather_main(wx.main_text.into());
+            u.set_ss_weather_detail(wx.detail_text.into());
+            u.set_ss_weather_icon(wx.icon);
+        }
         u.set_d(to_ui_data(&snap, cur_phase, lite_mode));
     });
 

@@ -51,3 +51,10 @@ docker_sock = "/var/run/docker.sock"
 
 [screensaver]
 move_interval_secs = 300
+
+# [weather]
+# enabled = "auto"      # "auto" | "on" | "off"
+# latitude = 22.3193    # optional; leave unset for automatic IP geolocation
+# longitude = 114.1694
+# unit = "C"            # "C" or "F"
+# refresh_secs = 900
