@@ -149,14 +149,12 @@ impl Default for DisplayConfig {
 #[serde(default)]
 pub struct CpuConfig {
     pub policies: Vec<String>,
-    pub lite_pin_policy: String,
 }
 
 impl Default for CpuConfig {
     fn default() -> Self {
         Self {
             policies: vec!["auto".into()],
-            lite_pin_policy: "auto".into(),
         }
     }
 }
@@ -239,6 +237,7 @@ pub struct WeatherConfig {
     pub enabled: FeatureToggle,
     pub latitude: Option<f64>,
     pub longitude: Option<f64>,
+    pub location: Option<String>,
     pub unit: String,
     pub refresh_secs: u64,
 }
@@ -249,6 +248,7 @@ impl Default for WeatherConfig {
             enabled: FeatureToggle::Auto,
             latitude: None,
             longitude: None,
+            location: None,
             unit: "C".into(),
             refresh_secs: 900,
         }
@@ -291,8 +291,6 @@ pub struct ResolvedConfig {
     pub throttle_current_ua: i64,
 
     pub cpu_policies: Vec<String>,
-    pub lite_pin_cpus: Vec<usize>,
-    pub lite_footer_text: String,
 
     pub thermal_cpu_prefixes: Vec<String>,
     pub thermal_gpu_prefixes: Vec<String>,
@@ -309,6 +307,7 @@ pub struct ResolvedConfig {
     pub weather_enabled: bool,
     pub weather_lat: Option<f64>,
     pub weather_lon: Option<f64>,
+    pub weather_location: Option<String>,
     pub weather_fahrenheit: bool,
     pub weather_refresh_secs: u64,
 
@@ -429,30 +428,6 @@ fn discover_cpu_policies(spec: &[String]) -> Vec<String> {
     list
 }
 
-fn read_related_cpus(policy: &str) -> Vec<usize> {
-    let p = format!("/sys/devices/system/cpu/cpufreq/{policy}/related_cpus");
-    read_trim(p)
-        .map(|txt| {
-            txt.split_whitespace()
-                .filter_map(|t| t.parse::<usize>().ok())
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default()
-}
-
-fn discover_lite_pin_cpus(spec: &str, policies: &[String]) -> Vec<usize> {
-    if is_none(spec) {
-        return Vec::new();
-    }
-    if is_auto(spec) {
-        if policies.len() > 1 {
-            return read_related_cpus(&policies[0]);
-        }
-        return Vec::new();
-    }
-    read_related_cpus(spec)
-}
-
 fn discover_wifi_iface(spec: &str) -> String {
     if is_none(spec) {
         return String::new();
@@ -528,21 +503,6 @@ fn has_thermal_zones() -> bool {
     })
 }
 
-fn format_cpu_range(cpus: &[usize]) -> String {
-    if cpus.is_empty() {
-        return String::new();
-    }
-    let mut sorted = cpus.to_vec();
-    sorted.sort();
-    sorted.dedup();
-    if let (Some(&first), Some(&last)) = (sorted.first(), sorted.last()) {
-        if sorted.len() == last - first + 1 && first != last {
-            return format!("{first}-{last}");
-        }
-    }
-    sorted.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(",")
-}
-
 impl ResolvedConfig {
     pub fn load(cli_path: Option<&str>) -> Self {
         let env_path = std::env::var("NODEPANE_CONFIG").ok();
@@ -578,7 +538,6 @@ impl ResolvedConfig {
         let bat_dir = discover_power_supply(&raw.power.battery_supply, &["Battery"]);
         let chg_dir = discover_power_supply(&raw.power.charger_supply, &["USB", "Mains", "USB_PD", "USB_C"]);
         let cpu_policies = discover_cpu_policies(&raw.cpu.policies);
-        let lite_pin_cpus = discover_lite_pin_cpus(&raw.cpu.lite_pin_policy, &cpu_policies);
         let wifi_iface = discover_wifi_iface(&raw.network.wifi_iface);
         let primary_iface = discover_primary_iface(&raw.network.primary_iface, &wifi_iface);
 
@@ -588,12 +547,6 @@ impl ResolvedConfig {
         let has_docker = raw.features.docker.resolve(Path::new(&raw.network.docker_sock).exists());
         let has_thermal = raw.features.thermal.resolve(has_thermal_zones());
         let has_power_actions = raw.features.power_actions.resolve(Path::new("/usr/bin/systemctl").exists());
-
-        let lite_footer_text = if lite_pin_cpus.is_empty() {
-            "LITE MODE · HTOP TUI · 3s".to_string()
-        } else {
-            format!("LITE MODE · HTOP TUI · 3s · CORES {}", format_cpu_range(&lite_pin_cpus))
-        };
 
         let rot = match raw.display.landscape_rotation {
             270 => 270,
@@ -617,8 +570,6 @@ impl ResolvedConfig {
             charger_dir: if has_battery { chg_dir } else { None },
             throttle_current_ua: raw.power.throttle_current_ua.max(0),
             cpu_policies,
-            lite_pin_cpus,
-            lite_footer_text,
             thermal_cpu_prefixes: raw.thermal.cpu_prefixes,
             thermal_gpu_prefixes: raw.thermal.gpu_prefixes,
             thermal_wlan_prefixes: raw.thermal.wlan_prefixes,
@@ -631,6 +582,11 @@ impl ResolvedConfig {
             weather_enabled: raw.weather.enabled.resolve(true),
             weather_lat: raw.weather.latitude,
             weather_lon: raw.weather.longitude,
+            weather_location: raw
+                .weather
+                .location
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty()),
             weather_fahrenheit: raw.weather.unit.trim().eq_ignore_ascii_case("f"),
             weather_refresh_secs: raw.weather.refresh_secs.max(180),
             has_battery,
@@ -671,10 +627,10 @@ impl ResolvedConfig {
             self.has_power_actions, self.raw_features.power_actions.label(),
         );
         eprintln!(
-            "hw: bl={:?}(max={}) bat={:?} chg={:?} cpu={:?} pin={:?} net={} wifi={} sec={}",
+            "hw: bl={:?}(max={}) bat={:?} chg={:?} cpu={:?} net={} wifi={} sec={}",
             self.backlight_brightness_path, self.backlight_max,
             self.battery_dir, self.charger_dir,
-            self.cpu_policies, self.lite_pin_cpus,
+            self.cpu_policies,
             self.primary_iface, self.wifi_iface, self.secondary_iface
         );
     }

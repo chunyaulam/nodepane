@@ -99,17 +99,6 @@ pub fn save_brightness(state_dir: &str, val: i32) {
     let _ = fs::write(format!("{state_dir}/brightness"), format!("{}\n", val.clamp(5, 100)));
 }
 
-pub fn is_lite_mode_saved(state_dir: &str) -> bool {
-    fs::read_to_string(format!("{state_dir}/render_mode"))
-        .map(|s| s.trim().eq_ignore_ascii_case("cpu"))
-        .unwrap_or(false)
-}
-
-pub fn save_lite_mode(state_dir: &str, lite: bool) {
-    let _ = fs::create_dir_all(state_dir);
-    let _ = fs::write(format!("{state_dir}/render_mode"), if lite { "cpu\n" } else { "gpu\n" });
-}
-
 pub fn is_landscape_saved(state_dir: &str) -> bool {
     fs::read_to_string(format!("{state_dir}/orientation"))
         .map(|s| s.trim().eq_ignore_ascii_case("landscape"))
@@ -119,13 +108,13 @@ pub fn is_landscape_saved(state_dir: &str) -> bool {
 pub fn load_night_red(state_dir: &str) -> (i32, i32, i32, i32) {
     let raw = match fs::read_to_string(format!("{state_dir}/night_red")) {
         Ok(r) => r,
-        Err(_) => return (1, 0, 6, 0),
+        Err(_) => return (1, 22, 7, 0), // default: Auto 22:00-07:00, Deep Red (0% blue)
     };
     let mut parts = raw.split_whitespace();
     let mode = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(1).clamp(0, 2);
     let start = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(0).clamp(0, 23);
     let end = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(6).clamp(0, 23);
-    let color = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(0).clamp(0, 3);
+    let color = parts.next().and_then(|v| v.parse::<i32>().ok()).unwrap_or(0).clamp(0, 7);
     (mode, start, end, color)
 }
 
@@ -134,7 +123,7 @@ pub fn save_night_red(state_dir: &str, mode: i32, start: i32, end: i32, color: i
     let m = mode.clamp(0, 2);
     let st = start.clamp(0, 23);
     let en = end.clamp(0, 23);
-    let col = color.clamp(0, 3);
+    let col = color.clamp(0, 7);
     let _ = fs::write(format!("{state_dir}/night_red"), format!("{m} {st} {en} {col}\n"));
 }
 
@@ -149,6 +138,45 @@ pub fn load_clock_font(state_dir: &str) -> i32 {
 pub fn save_clock_font(state_dir: &str, font: i32) {
     let _ = fs::create_dir_all(state_dir);
     let _ = fs::write(format!("{state_dir}/clock_font"), format!("{}\n", font.clamp(0, 2)));
+}
+
+pub fn load_accent_theme(state_dir: &str) -> i32 {
+    fs::read_to_string(format!("{state_dir}/accent_theme"))
+        .ok()
+        .and_then(|s| s.trim().parse::<i32>().ok())
+        .map(|v| v.clamp(0, 11))
+        .unwrap_or(0) // default: Amber Gold (0% blue)
+}
+
+pub fn save_accent_theme(state_dir: &str, theme: i32) {
+    let _ = fs::create_dir_all(state_dir);
+    let _ = fs::write(format!("{state_dir}/accent_theme"), format!("{}\n", theme.clamp(0, 11)));
+}
+
+pub fn load_ss_card_style(state_dir: &str) -> i32 {
+    fs::read_to_string(format!("{state_dir}/ss_card_style"))
+        .ok()
+        .and_then(|s| s.trim().parse::<i32>().ok())
+        .map(|v| v.clamp(0, 1))
+        .unwrap_or(0) // 0 = Tinted, 1 = Outline
+}
+
+pub fn save_ss_card_style(state_dir: &str, style: i32) {
+    let _ = fs::create_dir_all(state_dir);
+    let _ = fs::write(format!("{state_dir}/ss_card_style"), format!("{}\n", style.clamp(0, 1)));
+}
+
+pub fn load_ss_clock_style(state_dir: &str) -> i32 {
+    fs::read_to_string(format!("{state_dir}/ss_clock_style"))
+        .ok()
+        .and_then(|s| s.trim().parse::<i32>().ok())
+        .map(|v| v.clamp(0, 1))
+        .unwrap_or(0) // 0 = Stacked (max size, 0% overlap), 1 = Inline
+}
+
+pub fn save_ss_clock_style(state_dir: &str, style: i32) {
+    let _ = fs::create_dir_all(state_dir);
+    let _ = fs::write(format!("{state_dir}/ss_clock_style"), format!("{}\n", style.clamp(0, 1)));
 }
 
 pub fn load_ext_mode(state_dir: &str) -> i32 {
@@ -220,6 +248,20 @@ pub fn save_orientation(state_dir: &str, landscape: bool) {
     let _ = fs::create_dir_all(state_dir);
     let v = if landscape { "landscape\n" } else { "portrait\n" };
     let _ = fs::write(format!("{state_dir}/orientation"), v);
+}
+
+pub fn load_landscape_flip(state_dir: &str) -> bool {
+    fs::read_to_string(format!("{state_dir}/landscape_flip"))
+        .map(|s| {
+            let t = s.trim();
+            t == "1" || t.eq_ignore_ascii_case("true")
+        })
+        .unwrap_or(false)
+}
+
+pub fn save_landscape_flip(state_dir: &str, flip: bool) {
+    let _ = fs::create_dir_all(state_dir);
+    let _ = fs::write(format!("{state_dir}/landscape_flip"), if flip { "1\n" } else { "0\n" });
 }
 
 fn read_trim(path: &str) -> Option<String> {
@@ -1189,4 +1231,16 @@ pub fn format_local_time() -> (String, String) {
     let wd = weekdays.get(tm.tm_wday as usize).copied().unwrap_or("");
     let mo = months.get(tm.tm_mon as usize).copied().unwrap_or("");
     (format!("{:02}:{:02}", tm.tm_hour, tm.tm_min), format!("{wd}, {mo} {:02}, {}", tm.tm_mday, tm.tm_year + 1900))
+}
+
+pub fn format_local_date_parts() -> (String, String, String) {
+    let now = unsafe { libc::time(std::ptr::null_mut()) };
+    let mut tm = MaybeUninit::<libc::tm>::uninit();
+    unsafe { libc::localtime_r(&now, tm.as_mut_ptr()) };
+    let tm = unsafe { tm.assume_init() };
+    let weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let wd = weekdays.get(tm.tm_wday as usize).copied().unwrap_or("");
+    let mo = months.get(tm.tm_mon as usize).copied().unwrap_or("");
+    (format!("{:02}", tm.tm_mday), wd.to_string(), format!("{mo} {}", tm.tm_year + 1900))
 }

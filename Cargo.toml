@@ -9,6 +9,7 @@ slint = { version = "1.19.1", default-features = false, features = [
     "compat-1-18",
     "backend-linuxkms",
     "backend-linuxkms-libinput",
+    "backend-winit-wayland",
     "renderer-femtovg",
     "renderer-software",
     "software-renderer-path",

@@ -13,16 +13,21 @@ pub struct WeatherData {
     pub text: String,
     pub main_text: String,
     pub detail_text: String,
+    pub temp_short: String,
+    pub feels_short: String,
+    pub meta_short: String,
+    pub location: String,
 }
 
 pub struct WeatherFetcher {
     enabled: bool,
     cfg_lat: Option<f64>,
     cfg_lon: Option<f64>,
+    cfg_location: Option<String>,
     fahrenheit: bool,
     refresh_secs: u64,
     cached: Arc<Mutex<WeatherData>>,
-    coords: Arc<Mutex<Option<(f64, f64)>>>,
+    coords: Arc<Mutex<Option<(f64, f64, String)>>>,
     fetching: Arc<AtomicBool>,
     last_fetch: Option<Instant>,
 }
@@ -30,13 +35,20 @@ pub struct WeatherFetcher {
 impl WeatherFetcher {
     pub fn new(cfg: &ResolvedConfig) -> Self {
         let initial_coords = match (cfg.weather_lat, cfg.weather_lon) {
-            (Some(lat), Some(lon)) => Some((lat, lon)),
+            (Some(lat), Some(lon)) => Some((
+                lat,
+                lon,
+                cfg.weather_location
+                    .clone()
+                    .unwrap_or_else(|| format!("{lat:.2}, {lon:.2}")),
+            )),
             _ => None,
         };
         Self {
             enabled: cfg.weather_enabled,
             cfg_lat: cfg.weather_lat,
             cfg_lon: cfg.weather_lon,
+            cfg_location: cfg.weather_location.clone(),
             fahrenheit: cfg.weather_fahrenheit,
             refresh_secs: cfg.weather_refresh_secs,
             cached: Arc::new(Mutex::new(WeatherData::default())),
@@ -66,21 +78,29 @@ impl WeatherFetcher {
             let flag = self.fetching.clone();
             let cfg_lat = self.cfg_lat;
             let cfg_lon = self.cfg_lon;
+            let cfg_location = self.cfg_location.clone();
             let fahrenheit = self.fahrenheit;
+            let first_fetch = !snapshot.valid;
             thread::spawn(move || {
                 let resolved = match (cfg_lat, cfg_lon) {
-                    (Some(lat), Some(lon)) => Some((lat, lon)),
+                    (Some(lat), Some(lon)) => {
+                        let loc = cfg_location.unwrap_or_else(|| format!("{lat:.2}, {lon:.2}"));
+                        if first_fetch {
+                            eprintln!("weather: cfg=({lat:.4},{lon:.4}) location='{loc}'");
+                        }
+                        Some((lat, lon, loc))
+                    }
                     _ => coords
                         .lock()
                         .ok()
-                        .and_then(|g| *g)
-                        .or_else(fetch_ip_coords),
+                        .and_then(|g| g.clone())
+                        .or_else(fetch_ip_geo),
                 };
-                if let Some((lat, lon)) = resolved {
+                if let Some((lat, lon, loc)) = resolved {
                     if let Ok(mut g) = coords.lock() {
-                        *g = Some((lat, lon));
+                        *g = Some((lat, lon, loc.clone()));
                     }
-                    if let Some(w) = fetch_open_meteo(lat, lon, fahrenheit) {
+                    if let Some(w) = fetch_open_meteo(lat, lon, loc, fahrenheit) {
                         if let Ok(mut g) = cached.lock() {
                             *g = w;
                         }
@@ -97,11 +117,18 @@ impl WeatherFetcher {
             return WeatherData::default();
         }
         let coords = match (cfg.weather_lat, cfg.weather_lon) {
-            (Some(lat), Some(lon)) => Some((lat, lon)),
-            _ => fetch_ip_coords(),
+            (Some(lat), Some(lon)) => {
+                let loc = cfg
+                    .weather_location
+                    .clone()
+                    .unwrap_or_else(|| format!("{lat:.2}, {lon:.2}"));
+                eprintln!("weather: cfg=({lat:.4},{lon:.4}) location='{loc}'");
+                Some((lat, lon, loc))
+            }
+            _ => fetch_ip_geo(),
         };
         coords
-            .and_then(|(lat, lon)| fetch_open_meteo(lat, lon, cfg.weather_fahrenheit))
+            .and_then(|(lat, lon, loc)| fetch_open_meteo(lat, lon, loc, cfg.weather_fahrenheit))
             .unwrap_or_default()
     }
 }
@@ -118,24 +145,26 @@ fn curl_get(url: &str) -> Option<String> {
     if body.is_empty() { None } else { Some(body) }
 }
 
-fn fetch_ip_coords() -> Option<(f64, f64)> {
+fn fetch_ip_geo() -> Option<(f64, f64, String)> {
     let providers = [
-        ("https://ipwho.is/", "latitude", "longitude"),
-        ("http://ip-api.com/json/?fields=status,lat,lon", "lat", "lon"),
-        ("https://get.geojs.io/v1/ip/geo.json", "latitude", "longitude"),
+        ("https://ipwho.is/", "latitude", "longitude", "city"),
+        ("http://ip-api.com/json/?fields=status,lat,lon,city", "lat", "lon", "city"),
+        ("https://get.geojs.io/v1/ip/geo.json", "latitude", "longitude", "city"),
     ];
-    for (url, lat_k, lon_k) in providers {
+    for (url, lat_k, lon_k, city_k) in providers {
         let Some(body) = curl_get(url) else { continue };
         if let (Some(lat), Some(lon)) = (parse_json_f64(&body, lat_k), parse_json_f64(&body, lon_k)) {
             if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) {
-                return Some((lat, lon));
+                let city = parse_json_str(&body, city_k).unwrap_or_default();
+                eprintln!("weather: geo=({lat:.4},{lon:.4}) location='{city}' src={url}");
+                return Some((lat, lon, city));
             }
         }
     }
     None
 }
 
-fn fetch_open_meteo(lat: f64, lon: f64, fahrenheit: bool) -> Option<WeatherData> {
+fn fetch_open_meteo(lat: f64, lon: f64, location: String, fahrenheit: bool) -> Option<WeatherData> {
     let unit_param = if fahrenheit { "&temperature_unit=fahrenheit" } else { "" };
     let url = format!(
         "https://api.open-meteo.com/v1/forecast?latitude={lat:.4}&longitude={lon:.4}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1{unit_param}"
@@ -158,6 +187,10 @@ fn fetch_open_meteo(lat: f64, lon: f64, fahrenheit: bool) -> Option<WeatherData>
         text: format!("{temp}{unit} · Feels {feels}° · {hum}% · H {hi}° L {lo}°"),
         main_text: format!("{temp}{unit} · H {hi}° L {lo}°"),
         detail_text: format!("Feels {feels}° · {hum}%"),
+        temp_short: format!("{temp}°"),
+        feels_short: format!("Feels {feels}°"),
+        meta_short: format!("{hum}% · {hi}°/{lo}°"),
+        location,
     })
 }
 
@@ -210,6 +243,32 @@ fn extract_json_object<'a>(json: &'a str, key: &str) -> Option<&'a str> {
             return None;
         }
         search_from = start;
+    }
+    None
+}
+
+fn parse_json_str(json: &str, key: &str) -> Option<String> {
+    let needle = format!("\"{key}\":");
+    let idx = json.find(&needle)?;
+    let rest = json[idx + needle.len()..].trim_start().strip_prefix('"')?;
+    let mut out = String::new();
+    let mut esc = false;
+    for ch in rest.chars() {
+        if esc {
+            match ch {
+                '"' | '\\' | '/' => out.push(ch),
+                'n' => out.push(' '),
+                't' => out.push(' '),
+                _ => out.push(ch),
+            }
+            esc = false;
+        } else if ch == '\\' {
+            esc = true;
+        } else if ch == '"' {
+            return Some(out.trim().to_string());
+        } else {
+            out.push(ch);
+        }
     }
     None
 }

@@ -17,7 +17,7 @@ power_actions = "on"
 
 [display]
 scale_factor = 3.0
-landscape_rotation = 90
+landscape_rotation = 270
 drm_card = "/dev/dri/card0"
 backlight = "s6e3ha9-backlight"
 preview_width = 1440
