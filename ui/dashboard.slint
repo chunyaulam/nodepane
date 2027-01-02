@@ -2279,6 +2279,8 @@ component SettingsSheet inherits Rectangle {
     in property <color> accent-primary: #D0BCFF;
     in property <color> accent-container: #4F378B;
     in property <color> accent-on-container: #EADDFF;
+    in property <bool> has-power-profile: false;
+    in property <int> power-profile: 1;
     in property <bool> ext-connected: false;
     in property <int> ext-mode: 2;
     in property <string> ext-label: "";
@@ -2300,6 +2302,7 @@ component SettingsSheet inherits Rectangle {
     callback set-ss-clock-style(int);
     callback set-accent-theme(int);
     callback set-ext-mode(int);
+    callback set-power-profile(int);
     callback request-power-action(int);
 
     // 0=closed, 1=Timeout, 2=Clock Font, 3=Night Mode, 4=Ext DP
@@ -2699,6 +2702,82 @@ component SettingsSheet inherits Rectangle {
                             accent-primary: root.accent-primary;
                             accent-on-container: root.accent-on-container;
                             clicked => { root.touch-ping(); root.dd-kind = 4; root.active-dropdown = 4; }
+                        }
+                    }
+
+                    // Card 1.5: PERFORMANCE (S10 power/thermal profile)
+                    if root.has-power-profile: SettingsGroup {
+                        border-radius: 22px;
+                        title: "PERFORMANCE";
+                        title-color: root.accent-primary;
+                        badge: root.power-profile == 1 ? "Power · 2.53 GHz" : "Normal · 2.23 GHz";
+                        badge-color: root.accent-primary;
+                        pad: root.compact ? 14px : 15px;
+                        gap: 10px;
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            height: 46px;
+
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: 16px;
+                                background: root.power-profile == 0 ? root.accent-container : (pp-n-ta.pressed ? #383540 : #2B2930);
+                                border-width: 1px;
+                                border-color: root.power-profile == 0 ? root.accent-primary : #3E3A47;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 1px;
+                                    Text {
+                                        text: "Normal";
+                                        font-family: "Quicksand";
+                                        font-size: 13px;
+                                        font-weight: 700;
+                                        color: root.power-profile == 0 ? root.accent-on-container : #E6E0E9;
+                                        horizontal-alignment: center;
+                                    }
+                                    Text {
+                                        text: "2.23 GHz · Cool";
+                                        font-family: "Noto Mono";
+                                        font-size: 9.5px;
+                                        color: root.power-profile == 0 ? root.accent-primary : #938F99;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+                                pp-n-ta := TouchArea {
+                                    clicked => { root.touch-ping(); root.set-power-profile(0); }
+                                }
+                            }
+
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: 16px;
+                                background: root.power-profile == 1 ? root.accent-container : (pp-p-ta.pressed ? #383540 : #2B2930);
+                                border-width: 1px;
+                                border-color: root.power-profile == 1 ? root.accent-primary : #3E3A47;
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 1px;
+                                    Text {
+                                        text: "Power";
+                                        font-family: "Quicksand";
+                                        font-size: 13px;
+                                        font-weight: 700;
+                                        color: root.power-profile == 1 ? root.accent-on-container : #E6E0E9;
+                                        horizontal-alignment: center;
+                                    }
+                                    Text {
+                                        text: "2.53 GHz · Burst";
+                                        font-family: "Noto Mono";
+                                        font-size: 9.5px;
+                                        color: root.power-profile == 1 ? root.accent-primary : #938F99;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+                                pp-p-ta := TouchArea {
+                                    clicked => { root.touch-ping(); root.set-power-profile(1); }
+                                }
+                            }
                         }
                     }
 
@@ -4105,6 +4184,8 @@ export component DashboardWindow inherits Window {
     in property <bool> ext-connected: false;
     in property <int> ext-mode: 2;
     in property <string> ext-label: "";
+    in property <bool> has-power-profile: false;
+    in property <int> power-profile: 1;
     in property <int> power-confirm-action: 0;
     in property <float> ss-x-frac: 0.0;
     in property <float> ss-y-frac: 0.0;
@@ -4141,6 +4222,7 @@ export component DashboardWindow inherits Window {
     callback set-landscape-flip(bool);
     callback set-timeout(int);
     callback set-brightness(int);
+    callback set-power-profile(int);
     in property <bool> wifi-open: false;
     in property <bool> wifi-scanning: false;
     in property <string> wifi-status: "";
@@ -4475,6 +4557,8 @@ export component DashboardWindow inherits Window {
                 open: root.settings-open && !root.screensaver-active;
                 is-landscape: root.is-landscape;
                 landscape-flip: root.landscape-flip;
+                has-power-profile: root.has-power-profile;
+                power-profile: root.power-profile;
                 timeout-secs: root.timeout-secs;
                 brightness <=> root.brightness;
                 compact: false;
@@ -4508,6 +4592,7 @@ export component DashboardWindow inherits Window {
                 touch-ping => { root.user-touched(); }
                 set-orientation(l) => { root.set-orientation(l); }
                 set-landscape-flip(f) => { root.set-landscape-flip(f); }
+                set-power-profile(m) => { root.set-power-profile(m); }
                 set-timeout(s) => { root.set-timeout(s); }
                 set-brightness(v) => { root.set-brightness(v); }
                 open-wifi => { root.open-wifi(); }
@@ -4811,6 +4896,8 @@ export component DashboardWindow inherits Window {
                 open: root.settings-open && !root.screensaver-active;
                 is-landscape: root.is-landscape;
                 landscape-flip: root.landscape-flip;
+                has-power-profile: root.has-power-profile;
+                power-profile: root.power-profile;
                 timeout-secs: root.timeout-secs;
                 brightness <=> root.brightness;
                 compact: true;
@@ -4844,6 +4931,7 @@ export component DashboardWindow inherits Window {
                 touch-ping => { root.user-touched(); }
                 set-orientation(l) => { root.set-orientation(l); }
                 set-landscape-flip(f) => { root.set-landscape-flip(f); }
+                set-power-profile(m) => { root.set-power-profile(m); }
                 set-timeout(s) => { root.set-timeout(s); }
                 set-brightness(v) => { root.set-brightness(v); }
                 open-wifi => { root.open-wifi(); }

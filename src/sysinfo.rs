@@ -192,6 +192,46 @@ pub fn save_ext_mode(state_dir: &str, mode: i32) {
     let _ = fs::write(format!("{state_dir}/ext_mode"), format!("{}\n", mode.clamp(0, 4)));
 }
 
+const S10_POWER_CONF: &str = "/etc/s10-power.conf";
+
+pub fn load_power_profile() -> Option<i32> {
+    let text = fs::read_to_string(S10_POWER_CONF).ok()?;
+    for line in text.lines() {
+        let t = line.trim();
+        if let Some(val) = t.strip_prefix("PROFILE=") {
+            let v = val.trim().trim_matches('"').trim_matches('\'').to_ascii_lowercase();
+            return Some(if v == "normal" || v == "0" { 0 } else { 1 });
+        }
+    }
+    Some(1)
+}
+
+pub fn save_power_profile(mode: i32) {
+    let val = if mode == 0 { "normal" } else { "power" };
+    let existing = fs::read_to_string(S10_POWER_CONF).unwrap_or_default();
+    let mut found = false;
+    let mut out = String::new();
+    for line in existing.lines() {
+        if line.trim_start().starts_with("PROFILE=") {
+            out.push_str(&format!("PROFILE={val}\n"));
+            found = true;
+        } else {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    if !found {
+        out.push_str(&format!("PROFILE={val}\n"));
+    }
+    let tmp = format!("{S10_POWER_CONF}.tmp");
+    if fs::write(&tmp, out).is_ok() {
+        let _ = fs::rename(&tmp, S10_POWER_CONF);
+    }
+    let _ = Command::new("/usr/bin/systemctl")
+        .args(["kill", "-s", "HUP", "s10-power-guard.service"])
+        .status();
+}
+
 pub fn ext_display_state() -> (bool, usize) {
     let Ok(rd) = fs::read_dir("/sys/class/drm") else {
         return (false, 0);

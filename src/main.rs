@@ -20,10 +20,11 @@ use sysinfo::{
     current_local_hour, demo_docker_info, ext_display_state, fetch_wan_ip, fmt_rate,
     format_local_date_parts, format_local_time, is_landscape_saved, is_night_red_now,
     load_accent_theme, load_clock_font, load_ext_mode, load_landscape_flip, load_night_red,
-    load_saved_brightness, load_ss_card_style, load_ss_clock_style, load_timeout_secs, now_epoch, read_brightness_pct,
-    read_deadline, save_accent_theme, save_brightness, save_clock_font, save_ext_mode,
-    save_landscape_flip, save_night_red, save_orientation, save_ss_card_style, save_ss_clock_style, save_timeout_secs,
-    set_brightness_pct, write_deadline, Snapshot, Telemetry,
+    load_power_profile, load_saved_brightness, load_ss_card_style, load_ss_clock_style,
+    load_timeout_secs, now_epoch, read_brightness_pct, read_deadline, save_accent_theme,
+    save_brightness, save_clock_font, save_ext_mode, save_landscape_flip, save_night_red,
+    save_orientation, save_power_profile, save_ss_card_style, save_ss_clock_style,
+    save_timeout_secs, set_brightness_pct, write_deadline, Snapshot, Telemetry,
 };
 use weather::WeatherFetcher;
 
@@ -666,6 +667,8 @@ fn render_headless_preview(cfg: &ResolvedConfig, out_path: &str, landscape: bool
     ui.set_kms_rotated(true);
     ui.set_settings_open(false);
     ui.set_content_opacity(1.0);
+    ui.set_has_power_profile(true);
+    ui.set_power_profile(1);
 
     let mut tel = Telemetry::new(cfg);
     let _ = tel.sample(true);
@@ -1000,6 +1003,12 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.set_night_color(init_nc);
     let init_cf = load_clock_font(&cfg.state_dir);
     ui.set_clock_font(init_cf);
+    if let Some(pp) = load_power_profile() {
+        ui.set_has_power_profile(true);
+        ui.set_power_profile(pp);
+    } else {
+        ui.set_has_power_profile(false);
+    }
     let init_accent = load_accent_theme(&cfg.state_dir);
     ui.set_accent_theme(init_accent);
     let init_card_style = load_ss_card_style(&cfg.state_dir);
@@ -1151,6 +1160,12 @@ fn main() -> Result<(), slint::PlatformError> {
             pa_open.set(0);
         }
         if let Some(u) = ui_w_open.upgrade() {
+            if open {
+                if let Some(pp) = load_power_profile() {
+                    u.set_has_power_profile(true);
+                    u.set_power_profile(pp);
+                }
+            }
             u.set_settings_open(open);
             if !open {
                 u.set_power_confirm_action(0);
@@ -1240,6 +1255,18 @@ fn main() -> Result<(), slint::PlatformError> {
             save_clock_font(&rcfg.state_dir, cf);
             if let Some(u) = u_w.upgrade() {
                 u.set_clock_font(cf);
+            }
+        });
+    }
+    {
+        let u_w = ui.as_weak();
+        let aw = awake.clone();
+        ui.on_set_power_profile(move |m| {
+            if !aw.load(Ordering::Relaxed) { return; }
+            let clamped = if m == 0 { 0 } else { 1 };
+            save_power_profile(clamped);
+            if let Some(u) = u_w.upgrade() {
+                u.set_power_profile(clamped);
             }
         });
     }
