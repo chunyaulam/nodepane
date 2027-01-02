@@ -946,6 +946,7 @@ component GearButton inherits Rectangle {
 
 component BrightnessSlider inherits Rectangle {
     in-out property <int> value: 31;
+    in-out property <bool> dragging: false;
     in property <color> accent-primary: #D0BCFF;
     in property <color> accent-on-container: #EADDFF;
     callback changed(int);
@@ -954,43 +955,67 @@ component BrightnessSlider inherits Rectangle {
     height: 44px;
     background: transparent;
 
-    property <length> pad: 12px;
+    property <length> pad: 6px;
+    property <length> track-h: 18px;
+    property <length> handle-w: root.dragging ? 6px : 4px;
+    property <length> handle-h: 36px;
+    property <length> gap: 6px;
     property <length> usable-w: max(1px, root.width - root.pad * 2);
     property <float> ratio: Math.clamp((root.value - 5) / 95.0, 0.0, 1.0);
+    property <length> handle-cx: root.pad + root.usable-w * root.ratio;
 
     function set-from-x(mx: length) {
         root.value = Math.round(5.0 + Math.clamp((mx - root.pad) / root.usable-w, 0.0, 1.0) * 95.0);
         root.changed(root.value);
     }
 
+    // Active track (left side, outer pill / inner subtle round)
     Rectangle {
         x: root.pad;
-        width: root.usable-w;
-        height: 14px;
         y: (parent.height - self.height) / 2;
-        border-radius: 7px;
-        background: #36343B;
-        clip: true;
-
-        Rectangle {
-            x: 0;
-            y: 0;
-            height: parent.height;
-            width: parent.width * root.ratio;
-            border-radius: 7px;
-            background: root.accent-primary;
-        }
+        height: root.track-h;
+        width: max(0px, root.handle-cx - root.pad - root.handle-w / 2 - root.gap);
+        visible: self.width > 1px;
+        background: root.accent-primary;
+        border-top-left-radius: 9px;
+        border-bottom-left-radius: 9px;
+        border-top-right-radius: 3px;
+        border-bottom-right-radius: 3px;
     }
 
+    // Inactive track (right side, inner subtle round / outer pill)
     Rectangle {
-        width: 8px;
-        height: 30px;
-        x: root.pad + root.usable-w * root.ratio - self.width / 2;
+        x: root.handle-cx + root.handle-w / 2 + root.gap;
         y: (parent.height - self.height) / 2;
-        border-radius: 4px;
-        background: root.accent-on-container;
-        border-width: 2px;
-        border-color: #1D1B20;
+        height: root.track-h;
+        width: max(0px, root.pad + root.usable-w - self.x);
+        visible: self.width > 1px;
+        background: #36343B;
+        border-top-left-radius: 3px;
+        border-bottom-left-radius: 3px;
+        border-top-right-radius: 9px;
+        border-bottom-right-radius: 9px;
+    }
+
+    // Material 3 Expressive right-end stop dot
+    Rectangle {
+        width: 4px;
+        height: 4px;
+        border-radius: 2px;
+        x: root.pad + root.usable-w - 10px;
+        y: (parent.height - self.height) / 2;
+        background: root.accent-primary;
+        visible: root.ratio < 0.92;
+    }
+
+    // Vertical capsule handle
+    Rectangle {
+        width: root.handle-w;
+        height: root.handle-h;
+        x: root.handle-cx - self.width / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 3px;
+        background: root.accent-primary;
     }
 
     ta := TouchArea {
@@ -998,11 +1023,14 @@ component BrightnessSlider inherits Rectangle {
         height: 100%;
         pointer-event(event) => {
             if (event.kind == PointerEventKind.down) {
+                root.dragging = true;
                 root.touch-ping();
                 root.set-from-x(self.mouse-x);
-            } else if (self.pressed && event.kind == PointerEventKind.move) {
+            } else if (event.kind == PointerEventKind.move && (root.dragging || self.pressed)) {
                 root.touch-ping();
                 root.set-from-x(self.mouse-x);
+            } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                root.dragging = false;
             }
         }
     }
@@ -2308,6 +2336,7 @@ component SettingsSheet inherits Rectangle {
     // 0=closed, 1=Timeout, 2=Clock Font, 3=Night Mode, 4=Ext DP
     property <int> active-dropdown: 0;
     property <int> dd-kind: 1;
+    property <bool> slider-dragging: false;
     property <float> dd-anim: root.active-dropdown != 0 ? 1.0 : 0.0;
     animate dd-anim { duration: 200ms; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
     property <color> on-primary:
@@ -2377,6 +2406,7 @@ component SettingsSheet inherits Rectangle {
         height: 100%;
         clicked => {
             root.touch-ping();
+            root.slider-dragging = false;
             root.active-dropdown = 0;
             root.close();
         }
@@ -2434,6 +2464,7 @@ component SettingsSheet inherits Rectangle {
                     cl-ta := TouchArea {
                         clicked => {
                             root.touch-ping();
+                            root.slider-dragging = false;
                             root.active-dropdown = 0;
                             root.close();
                         }
@@ -2514,7 +2545,12 @@ component SettingsSheet inherits Rectangle {
                 Flickable {
                     horizontal-stretch: 1;
                     vertical-stretch: 1;
+                    interactive: !root.slider-dragging;
                     content-height: cards-col.preferred-height;
+                    flicked => {
+                        self.viewport-y = self.viewport-y - 0.1px;
+                        self.viewport-y = Math.clamp(self.viewport-y + 0.1px, min(0px, self.height - self.viewport-height), 0px);
+                    }
 
                 cards-col := VerticalLayout {
                     width: parent.width;
@@ -2574,7 +2610,7 @@ component SettingsSheet inherits Rectangle {
                         // Brightness slider with Sun icon
                         if root.has-backlight: HorizontalLayout {
                             spacing: 8px;
-                            height: 36px;
+                            height: 44px;
                             Path {
                                 width: 20px; height: 20px;
                                 y: (parent.height - self.height) / 2;
@@ -2585,8 +2621,9 @@ component SettingsSheet inherits Rectangle {
                             }
                             BrightnessSlider {
                                 horizontal-stretch: 1;
-                                height: 36px;
+                                height: 44px;
                                 value <=> root.brightness;
+                                dragging <=> root.slider-dragging;
                                 accent-primary: root.accent-primary;
                                 accent-on-container: root.accent-on-container;
                                 touch-ping => { root.touch-ping(); }
